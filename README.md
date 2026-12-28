@@ -16,7 +16,7 @@ npm run build
 npm run preview
 ```
 
-El build genera el manifest, los iconos y el service worker (`dist/sw.js`) mediante `vite-plugin-pwa`. Para probar la instalación PWA usa `npm run preview` (o sirve `dist` por HTTPS): en el navegador aparece el botón **Instalar app** en la barra lateral en escritorio, o el botón de descarga en la cabecera móvil.
+El build genera el manifest, los iconos y el service worker (`dist/sw.js`) mediante `vite-plugin-pwa`. Para probar la instalación PWA usa `npm run preview` (o sirve `dist` por HTTPS). En escritorio (Chrome/Edge) el botón **Instalar app** de la barra lateral solo aparece cuando el navegador ofrece la instalación nativa; en móvil hay además un botón de descarga en la cabecera que muestra una guía si el navegador no ofrece el diálogo nativo.
 
 ## Despliegue en GitHub Pages
 

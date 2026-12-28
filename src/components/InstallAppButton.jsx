@@ -4,13 +4,24 @@ import Icon from './Icon';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { promptPwaInstall } from '../services/pwaInstall';
 
+function isIOSDevice() {
+  const ua = navigator.userAgent || '';
+  return (
+    /iphone|ipad|ipod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+/** Detecta si el usuario está en un dispositivo móvil (Android o iOS). */
+function isMobilePlatform() {
+  if (isIOSDevice()) return true;
+  return /android|mobi/i.test(navigator.userAgent || '');
+}
+
 function getInstallSteps() {
   const ua = navigator.userAgent || '';
-  const isIOS =
-    /iphone|ipad|ipod/i.test(ua) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-  if (isIOS) {
+  if (isIOSDevice()) {
     return [
       'Abre esta página en Safari.',
       'Toca el botón Compartir en la barra inferior.',
@@ -35,15 +46,20 @@ function getInstallSteps() {
 
 /**
  * Botón para instalar FlipUSD como app.
- * Usa el prompt nativo cuando el navegador lo ofrece y, si no,
- * muestra una guía con los pasos según la plataforma.
+ * - En escritorio solo aparece cuando el navegador ofrece la instalación nativa
+ *   (`beforeinstallprompt`); así no se muestra un botón que no pueda instalar.
+ * - En móvil usa el prompt nativo si existe y, si no (p. ej. iOS Safari),
+ *   muestra una guía con los pasos para añadir a la pantalla de inicio.
  */
 export default function InstallAppButton({ compact = false }) {
   const { installed, canPrompt } = usePwaInstall();
+  const [isMobile] = useState(isMobilePlatform);
   const [guideOpen, setGuideOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   if (installed) return null;
+  // En escritorio sin prompt nativo disponible no mostramos el botón.
+  if (!canPrompt && !isMobile) return null;
 
   const handleClick = async () => {
     if (busy) return;
@@ -54,7 +70,7 @@ export default function InstallAppButton({ compact = false }) {
     setBusy(true);
     try {
       const outcome = await promptPwaInstall();
-      if (outcome === 'unavailable') setGuideOpen(true);
+      if (outcome === 'unavailable' && isMobile) setGuideOpen(true);
     } finally {
       setBusy(false);
     }
