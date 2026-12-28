@@ -14,7 +14,7 @@ export function Sidebar({ current, onNavigate }) {
     <aside className="sidebar">
       <div>
         <div className="brand">
-          <img className="brand__logo" src="/logo-mark.png" alt="Logo FlipUSD" />
+          <img className="brand__logo" src={`${import.meta.env.BASE_URL}logo-mark.png`} alt="Logo FlipUSD" />
           <div>
             <div className="brand__name">FlipUSD</div>
           </div>

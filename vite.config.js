@@ -2,21 +2,25 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// En local y en dominios raíz es "/"; en GitHub Pages (proyecto) se compila con BASE_PATH=/flipusd/.
+const base = (process.env.BASE_PATH || '/').replace(/\/?$/, '/');
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['logo-mark.png', 'icons/favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {
-        id: '/',
+        id: base,
         name: 'FlipUSD',
         short_name: 'FlipUSD',
         description:
           'Conversor de divisas, listas de compras y tasas para Venezuela. Funciona sin conexión.',
         lang: 'es',
-        start_url: '/',
-        scope: '/',
+        start_url: base,
+        scope: base,
         display: 'standalone',
         orientation: 'portrait-primary',
         theme_color: '#8B5CF6',

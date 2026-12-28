@@ -68,7 +68,7 @@ export function MobileHeader() {
   return (
     <header className="mobile-header">
       <div className="mobile-header__brand">
-        <img className="brand__logo mobile-header__logo" src="/logo-mark.png" alt="" />
+        <img className="brand__logo mobile-header__logo" src={`${import.meta.env.BASE_URL}logo-mark.png`} alt="" />
         <div className="mobile-header__brand-text">
           <div className="brand__name">FlipUSD</div>
           <div className="brand__tag num">
