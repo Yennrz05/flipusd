@@ -1,0 +1,885 @@
+/* =========================================================
+   FlipUSD — Layout: shell, sidebar, bottom nav, cabeceras
+   ========================================================= */
+
+.app-shell {
+  min-height: 100%;
+  display: flex;
+}
+
+/* ---------------- Sidebar (web) ---------------- */
+.sidebar {
+  width: 256px;
+  flex-shrink: 0;
+  background-color: #f1eefb;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border-soft);
+  padding: var(--gutter-xl);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--gutter-xl);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+/* Regla explícita: la barra lateral NUNCA queda clara en modo oscuro. */
+[data-theme='dark'] .sidebar {
+  background-color: #1c1a26 !important;
+  background-image: linear-gradient(180deg, #1c1a26 0%, #17161f 100%) !important;
+  border-right-color: #35324a;
+}
+
+[data-theme='dark'] .sidebar .side-nav__item,
+[data-theme='dark'] .sidebar .brand__tag {
+  color: var(--text-muted);
+}
+
+[data-theme='dark'] .sidebar .side-nav__item.is-active {
+  color: var(--on-primary);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-md);
+  padding: 0 var(--gutter-sm);
+}
+
+.brand__logo {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.brand__name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.brand__tag {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xs);
+  margin-top: var(--gutter-xl);
+}
+
+.side-nav__item {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-md);
+  border-radius: var(--radius-full);
+  padding: var(--gutter-md) var(--gutter-lg);
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.1px;
+  font-weight: 600;
+  transition:
+    background-color var(--dur-state) var(--ease-state),
+    color var(--dur-state) var(--ease-state);
+  text-decoration: none;
+}
+
+.side-nav__item:hover {
+  background: var(--primary-container);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.side-nav__item.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.side-nav__item.is-active .icon {
+  color: var(--on-primary);
+}
+
+.side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-md);
+}
+
+.online-card {
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  border: 1px solid var(--border-soft);
+  padding: var(--gutter-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xs);
+}
+
+.online-card__row {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-xs);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+}
+
+.online-card__sub {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.theme-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gutter-sm);
+  padding: var(--gutter-sm) 0;
+}
+
+/* Checkbox de tema: apagado = claro, encendido = oscuro */
+.switch {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.switch__track {
+  width: 64px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7px;
+  position: relative;
+  transition: background-color var(--dur-enter) var(--ease-enter);
+}
+
+.switch__icon {
+  display: flex;
+  color: var(--text-faint);
+  z-index: 1;
+  transition: color var(--dur-state) var(--ease-state);
+}
+
+.switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-enter) var(--ease-enter);
+}
+
+.switch input:checked + .switch__track {
+  background: var(--primary-container);
+  border-color: transparent;
+}
+
+.switch input:checked + .switch__track .switch__thumb {
+  transform: translateX(32px);
+}
+
+.switch input:checked + .switch__track .switch__icon--light {
+  color: var(--primary);
+}
+
+.switch input:not(:checked) + .switch__track .switch__icon--dark {
+  color: var(--primary);
+}
+
+.switch input:focus-visible + .switch__track {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+/* ---------------- Área principal ---------------- */
+.main-area {
+  flex: 1;
+  min-width: 0;
+  padding: var(--gutter-xl) var(--section);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xl);
+  width: 100%;
+}
+
+/* Página de Tasas en escritorio: ocupa la ventana y cada caja hace su propio scroll. */
+@media (min-width: 861px) {
+  .main-area--fill {
+    height: 100vh;
+    overflow: hidden;
+    /* La cabecera se pega arriba sin el hueco extra del padding/negative-margin. */
+    padding-top: 0;
+  }
+
+  .main-area--fill > .topbar {
+    margin-top: 0;
+  }
+
+  .main-area--fill .rates-page {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gutter-xl);
+  }
+
+  .main-area--fill .rates-page > .rates-head,
+  .main-area--fill .rates-page > .summary-cards {
+    flex: 0 0 auto;
+  }
+
+  .main-area--fill .rates-page > .page-grid {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .main-area--fill .rates-page .col-7,
+  .main-area--fill .rates-page .col-5 {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .main-area--fill .rates-page .col-7 .card,
+  .main-area--fill .rates-page .col-5 .card {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--outline-variant) transparent;
+  }
+
+  /* Gráfica y calendario comparten la misma altura de fila */
+  .main-area--fill .rates-page .col-5 .card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .main-area--fill .rates-page .col-5 .cal-grid {
+    margin-top: auto;
+    margin-bottom: auto;
+  }
+
+  .main-area--fill .rates-page .col-7 {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gutter-lg);
+  }
+
+  .main-area--fill .rates-page .col-7 .card:first-child {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .main-area--fill .rates-page .chart-wrap {
+    flex: 1;
+    min-height: 220px;
+    display: flex;
+    align-items: stretch;
+  }
+
+  .main-area--fill .rates-page .chart-root--fill {
+    min-height: 200px;
+  }
+}
+
+/* ---------------- Cabecera de tasas (web) — fija fuera del scroll ---------------- */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-md);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg);
+  margin: calc(var(--gutter-xl) * -1) calc(var(--section) * -1) 0;
+  padding: var(--gutter-xl) var(--section) var(--gutter-md);
+  box-shadow: 0 14px 30px -24px rgba(31, 29, 43, 0.5);
+}
+
+.topbar__pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gutter-xs);
+  min-width: 0;
+}
+
+.topbar__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-sm);
+  flex-wrap: wrap;
+}
+
+.updated-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gutter-xs);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- Cabecera móvil — bloque fijo (2 filas) ---------------- */
+.mobile-top {
+  display: none;
+  flex-direction: column;
+  gap: var(--gutter-md);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg);
+  margin: calc(var(--gutter-md) * -1) calc(var(--page-margin) * -1) 0;
+  padding: var(--gutter-md) var(--page-margin) var(--gutter-md);
+  box-shadow: 0 14px 30px -24px rgba(31, 29, 43, 0.5);
+}
+
+.mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-md);
+}
+
+.mobile-header__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-md);
+  min-width: 0;
+}
+
+.mobile-header__logo {
+  width: 40px;
+  height: 40px;
+}
+
+.mobile-header__brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.mobile-header .brand__name {
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.mobile-header .brand__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+
+.mobile-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-sm);
+  flex-shrink: 0;
+}
+
+.mobile-header__actions .btn--soft {
+  padding: var(--gutter-sm) var(--gutter-md);
+  font-size: 12px;
+}
+
+.mobile-rates-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-sm);
+}
+
+/* Tira compacta de tasas: una sola línea ligera */
+.mobile-rates-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-sm);
+  background: var(--card-bg);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  padding: 7px 14px;
+  box-shadow: var(--shadow-pill);
+  overflow: hidden;
+}
+
+.strip-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.strip-rate__top {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.strip-rate__name {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: var(--text-muted);
+}
+
+.strip-rate__value {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-rates__actions {
+  display: flex;
+  gap: var(--gutter-sm);
+}
+
+.mobile-rates__actions .btn {
+  flex: 1;
+  padding: var(--gutter-sm) var(--gutter-md);
+  font-size: 12px;
+}
+
+/* ---------------- Bottom nav (móvil) ---------------- */
+.bottom-nav {
+  display: none;
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+  padding: 6px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 65%, transparent);
+  box-shadow:
+    var(--shadow-float),
+    0 1px 0 color-mix(in srgb, var(--on-primary) 12%, transparent) inset;
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  animation: bottom-nav-in var(--dur-enter) var(--ease-enter);
+}
+
+[data-theme='dark'] .bottom-nav {
+  background: color-mix(in srgb, var(--surface-card) 88%, transparent);
+  border-color: color-mix(in srgb, var(--outline-variant) 80%, transparent);
+  box-shadow:
+    0 16px 40px -12px rgba(0, 0, 0, 0.55),
+    0 0 0 1px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.bottom-nav__list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: stretch;
+  gap: 2px;
+}
+
+.bottom-nav__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 54px;
+  padding: 6px 4px 8px;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition:
+    color var(--dur-state) var(--ease-state),
+    transform var(--dur-state) var(--ease-state),
+    background-color var(--dur-state) var(--ease-state);
+}
+
+.bottom-nav__item:hover {
+  text-decoration: none;
+  color: var(--text);
+}
+
+.bottom-nav__item:active {
+  transform: scale(0.94);
+}
+
+.bottom-nav__icon {
+  width: 42px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background: transparent;
+  transition:
+    background-color var(--dur-enter) var(--ease-enter),
+    color var(--dur-enter) var(--ease-enter),
+    box-shadow var(--dur-enter) var(--ease-enter),
+    transform var(--dur-enter) var(--ease-enter);
+}
+
+.bottom-nav__item.is-active {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.bottom-nav__item.is-active .bottom-nav__icon {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--primary) 22%, var(--primary-container)),
+    var(--primary-container)
+  );
+  color: var(--primary);
+  box-shadow:
+    0 4px 12px -4px color-mix(in srgb, var(--primary) 40%, transparent),
+    0 1px 0 color-mix(in srgb, var(--on-primary) 35%, transparent) inset;
+  transform: translateY(-1px);
+}
+
+.bottom-nav__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes bottom-nav-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------- Grid de páginas ---------------- */
+.page-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--gutter-xl);
+  align-items: start;
+}
+
+.col-7 {
+  grid-column: span 7;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-lg);
+  min-width: 0;
+}
+
+.col-5 {
+  grid-column: span 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xl);
+  min-width: 0;
+}
+
+.col-12 {
+  grid-column: span 12;
+  min-width: 0;
+}
+
+/* ---------------- Responsive ---------------- */
+@media (max-width: 1023px) {
+  .col-7,
+  .col-5 {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 860px) {
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-top {
+    display: flex;
+  }
+
+  .bottom-nav {
+    display: block;
+  }
+
+  .main-area {
+    padding: var(--gutter-md) var(--page-margin);
+    padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+    gap: var(--gutter-lg);
+    max-width: none;
+  }
+
+  .topbar {
+    display: none;
+  }
+
+  .page-grid {
+    gap: var(--gutter-lg);
+  }
+}
+
+@media (max-width: 560px) {
+  /* Alta rápida: una fila por campo, moneda y sumar a ancho completo */
+  .quick-add__row > * {
+    flex: 1 1 100%;
+  }
+
+  .quick-add__row .stepper {
+    flex: 1 1 40%;
+    justify-content: center;
+  }
+
+  .quick-add__row .btn--primary {
+    flex: 1 1 55%;
+  }
+}
+
+@media (max-width: 480px) {
+  .eq-row {
+    padding: var(--gutter-md);
+    gap: var(--gutter-sm);
+  }
+
+  .eq-row__value {
+    font-size: 19px;
+    line-height: 24px;
+  }
+
+  /* Copiar queda como icono para no apretar la fila */
+  .copy-btn span {
+    display: none;
+  }
+
+  .copy-btn {
+    padding: var(--gutter-sm);
+  }
+
+  .pill-tabs .pill-tab {
+    padding: var(--gutter-sm) var(--gutter-xs);
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .mobile-rates-strip {
+    gap: var(--gutter-xs);
+    padding: 6px 10px;
+  }
+
+  .strip-rate {
+    gap: 4px;
+  }
+
+  .strip-rate__value {
+    font-size: 12px;
+  }
+
+  .bottom-nav {
+    left: var(--gutter-md);
+    right: var(--gutter-md);
+  }
+
+  .bottom-nav__item {
+    font-size: 10px;
+  }
+
+  .summary-block__value {
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .item-card {
+    padding: var(--gutter-md);
+  }
+
+  .item-card__right {
+    gap: var(--gutter-xs);
+  }
+
+  .item-card__price {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .history-item {
+    flex-wrap: wrap;
+    padding: var(--gutter-md);
+  }
+
+  .history-item__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .chart-legend {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--gutter-sm);
+  }
+
+  .list-page-head__actions {
+    width: 100%;
+  }
+
+  .list-page-head__actions .btn {
+    flex: 1;
+    min-width: 0;
+    padding-left: var(--gutter-sm);
+    padding-right: var(--gutter-sm);
+    font-size: 12px;
+  }
+
+  .rates-head__titles .t-headline {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .t-title {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .card {
+    padding: var(--gutter-lg);
+    gap: var(--gutter-lg);
+    border-radius: var(--radius-lg);
+  }
+
+  .calc-display__result {
+    font-size: 26px;
+    line-height: 34px;
+  }
+}
+
+/* ---------------- Pantallas estrechas (≤400px) ---------------- */
+@media (max-width: 400px) {
+  .mobile-header {
+    gap: var(--gutter-sm);
+  }
+
+  .mobile-header__logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .mobile-header .brand__name {
+    font-size: 15px;
+    line-height: 19px;
+  }
+
+  /* El texto "Actualizado" se oculta: queda el punto + la hora */
+  .mobile-header .tag-word {
+    display: none;
+  }
+
+  .mobile-header .brand__tag {
+    font-size: 10px;
+  }
+
+  /* "Actualizar" pasa a solo icono para no apretar la fila */
+  .mobile-header__actions .btn--soft span {
+    display: none;
+  }
+
+  .mobile-header__actions .btn--soft {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: var(--radius-full);
+    justify-content: center;
+  }
+
+  .mobile-rates-strip {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  /* Nombre encima del monto para identificar cada tasa */
+  .strip-rate {
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    flex: 1;
+  }
+
+  .strip-rate__name {
+    font-size: 9px;
+  }
+
+  .strip-rate__value {
+    font-size: 12px;
+    line-height: 15px;
+  }
+
+  .mobile-rates__actions .btn {
+    font-size: 11px;
+    padding: var(--gutter-sm) var(--gutter-sm);
+  }
+}
+
+@media (max-width: 340px) {
+  .mobile-rates__actions .btn span {
+    display: none;
+  }
+
+  .mobile-rates__actions .btn {
+    flex: 1;
+    justify-content: center;
+    border-radius: var(--radius-full);
+  }
+}

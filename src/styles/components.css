@@ -1,0 +1,1237 @@
+/* =========================================================
+   FlipUSD — Componentes UI
+   ========================================================= */
+
+/* ---------- Tarjetas ---------- */
+.card {
+  background: var(--card-bg);
+  border: none;
+  border-radius: var(--radius-xl);
+  padding: var(--gutter-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xl);
+  box-shadow: var(--shadow-card);
+}
+
+.card--elevated {
+  box-shadow: var(--shadow-card);
+}
+
+.card--compact {
+  padding: var(--gutter-lg);
+  gap: var(--gutter-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-float);
+}
+
+.card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-md);
+}
+
+.card__titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xs);
+  min-width: 0;
+}
+
+/* ---------- Botones ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gutter-xs);
+  border-radius: var(--radius-full);
+  padding: var(--gutter-sm) var(--gutter-lg);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.1px;
+  font-weight: 600;
+  transition:
+    background-color var(--dur-state) var(--ease-state),
+    color var(--dur-state) var(--ease-state),
+    border-color var(--dur-state) var(--ease-state),
+    transform var(--dur-state) var(--ease-state);
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn--primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn--soft {
+  background: var(--surface-card);
+  border: 1px solid var(--outline-variant);
+  color: var(--text);
+}
+
+.btn--soft:hover {
+  background: var(--surface-hover);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.btn--ghost:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.btn--whatsapp {
+  background: linear-gradient(135deg, var(--usdt-bg), color-mix(in srgb, var(--usdt-dot) 22%, var(--usdt-bg)));
+  color: var(--usdt-ink);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-pill);
+  transition:
+    transform var(--dur-state) var(--ease-state),
+    filter var(--dur-state) var(--ease-state);
+}
+
+.btn--whatsapp:hover {
+  filter: brightness(0.97);
+  transform: translateY(-1px);
+}
+
+.btn--whatsapp:active {
+  transform: scale(0.97);
+}
+
+/* Botón destacado de bloque completo (p.ej. "Ver gráficas") */
+.btn--accent-block {
+  width: 100%;
+  justify-content: center;
+  gap: var(--gutter-sm);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-radius: var(--radius-lg);
+  padding: var(--gutter-md) var(--gutter-lg);
+  font-size: 14px;
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color var(--dur-state) var(--ease-state),
+    transform var(--dur-state) var(--ease-state);
+}
+
+.btn--accent-block:hover {
+  background: color-mix(in srgb, var(--primary) 16%, var(--primary-container));
+  transform: translateY(-1px);
+}
+
+.btn--accent-block:active {
+  transform: scale(0.98);
+}
+
+.btn--icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+
+.btn--icon-sm {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+
+.btn--round-fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--primary) 55%, transparent);
+  transition:
+    background-color var(--dur-state) var(--ease-state),
+    transform var(--dur-state) var(--ease-state);
+}
+
+.btn--round-fab:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn--round-fab:active {
+  transform: scale(0.94);
+}
+
+.btn--block {
+  width: 100%;
+  padding: var(--gutter-md) var(--gutter-lg);
+  font-size: 16px;
+  border-radius: var(--radius-lg);
+}
+
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Chips / píldoras ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gutter-xs);
+  border-radius: var(--radius-full);
+  padding: var(--gutter-sm) var(--gutter-lg);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+  background: var(--surface-card);
+  border: 1px solid var(--outline-variant);
+  color: var(--text);
+  transition: background-color var(--dur-state) var(--ease-state);
+  white-space: nowrap;
+}
+
+.chip:hover {
+  background: var(--surface-hover);
+}
+
+.chip--pressed {
+  background: var(--primary-container);
+  border-color: transparent;
+  color: var(--on-primary-container);
+}
+
+.chip--accent {
+  background: var(--primary-container);
+  border-color: transparent;
+  color: var(--on-primary-container);
+}
+
+.chip--tint-bcv {
+  background: var(--bcv-bg);
+  color: var(--bcv-ink);
+  border-color: transparent;
+}
+.chip--tint-euro {
+  background: var(--euro-bg);
+  color: var(--euro-ink);
+  border-color: transparent;
+}
+.chip--tint-usdt {
+  background: var(--usdt-bg);
+  color: var(--usdt-ink);
+  border-color: transparent;
+}
+.chip--tint-propia {
+  background: var(--propia-bg);
+  color: var(--propia-ink);
+  border-color: transparent;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.dot--xs {
+  width: 8px;
+  height: 8px;
+}
+
+.dot--bcv {
+  background: var(--bcv-dot);
+}
+.dot--euro {
+  background: var(--euro-dot);
+}
+.dot--usdt {
+  background: var(--usdt-dot);
+}
+.dot--propia {
+  background: var(--propia-dot);
+}
+.dot--ok {
+  background: var(--success-dot);
+}
+
+/* ---------- Píldoras de tasa (cabecera) ---------- */
+.rate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gutter-sm);
+  border-radius: var(--radius-lg);
+  padding: 5px 12px 5px 5px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-pill);
+  white-space: nowrap;
+  border: 1px solid var(--border-soft);
+  max-width: 100%;
+}
+
+.rate-pill__coin {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* El color vive solo en el icono: la pastilla se mantiene neutra. */
+.rate-pill--bcv .rate-pill__coin,
+.rate-coin--bcv,
+.coin--bcv {
+  background: var(--bcv-bg);
+  color: var(--bcv-ink);
+}
+.rate-pill--euro .rate-pill__coin,
+.rate-coin--euro,
+.coin--euro {
+  background: var(--euro-bg);
+  color: var(--euro-ink);
+}
+.rate-pill--usdt .rate-pill__coin,
+.rate-coin--usdt,
+.coin--usdt {
+  background: var(--usdt-bg);
+  color: var(--usdt-ink);
+}
+.rate-pill--propia .rate-pill__coin,
+.rate-coin--propia,
+.coin--propia,
+.coin--bs {
+  background: var(--propia-bg);
+  color: var(--propia-ink);
+}
+
+.rate-pill__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.rate-pill__name {
+  font-size: 10px;
+  letter-spacing: 0.2px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.rate-pill__value {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-pill__value small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* ---------- Tabs tipo píldora (moneda base) ---------- */
+.pill-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--gutter-xs);
+  background: var(--surface-inset);
+  padding: var(--gutter-xs);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-soft);
+}
+
+.pill-tabs--3 {
+  width: auto;
+  display: inline-grid;
+}
+
+.pill-tab {
+  border-radius: var(--radius-full);
+  padding: var(--gutter-sm) var(--gutter-md);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition:
+    background-color var(--dur-state) var(--ease-state),
+    color var(--dur-state) var(--ease-state);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pill-tab:hover {
+  color: var(--text);
+}
+
+.pill-tab.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---------- Campos de entrada ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xs);
+  min-width: 0;
+}
+
+.field__label {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.input {
+  width: 100%;
+  background: var(--surface-inset);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  padding: var(--gutter-sm) var(--gutter-md);
+  color: var(--text);
+  font-family: var(--font-body);
+  transition:
+    border-color var(--dur-state) var(--ease-state),
+    background-color var(--dur-state) var(--ease-state),
+    box-shadow var(--dur-state) var(--ease-state);
+}
+
+.input:focus {
+  outline: none;
+  background: var(--surface-card);
+  border-color: var(--lilac);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lilac) 22%, transparent);
+}
+
+.input::placeholder {
+  color: var(--text-faint);
+}
+
+/* Monto protagonista del conversor */
+.amount-big .input {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 52px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+/* NumInput: número + segmento de moneda visible + borrado total */
+.num-input-wrap {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  background: var(--surface-inset);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition:
+    border-color var(--dur-state) var(--ease-state),
+    box-shadow var(--dur-state) var(--ease-state),
+    background-color var(--dur-state) var(--ease-state);
+}
+
+.num-input-wrap:focus-within {
+  background: var(--surface-card);
+  border-color: var(--lilac);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lilac) 22%, transparent);
+}
+
+.num-input-wrap .input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  padding: var(--gutter-sm) var(--gutter-md);
+  box-shadow: none;
+}
+
+.num-input-wrap .input:focus {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.amount-big .input {
+  padding: var(--gutter-lg) var(--gutter-lg);
+}
+
+.num-input-unit {
+  flex-shrink: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--gutter-md);
+  margin-left: 2px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: var(--primary);
+  background: var(--primary-container);
+  border-left: 1px solid var(--border-soft);
+}
+
+.amount-big .num-input-unit {
+  font-size: 16px;
+  padding: 0 var(--gutter-lg);
+}
+
+.num-input-clear {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin-right: 2px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  background: transparent;
+  opacity: 0;
+  transition:
+    opacity var(--dur-state) var(--ease-state),
+    background-color var(--dur-state) var(--ease-state),
+    color var(--dur-state) var(--ease-state),
+    transform var(--dur-state) var(--ease-state);
+}
+
+/* Discreto: solo se muestra al pasar el cursor, enfocar el campo o llegar con teclado. */
+.num-input-wrap:hover .num-input-clear,
+.num-input-wrap:focus-within .num-input-clear,
+.num-input-clear:focus-visible {
+  opacity: 1;
+}
+
+.num-input-clear:hover {
+  background: color-mix(in srgb, var(--error) 10%, transparent);
+  color: var(--error);
+}
+
+.num-input-clear:active {
+  transform: scale(0.92);
+}
+
+.num-input-clear:focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: -2px;
+}
+
+.amount-big .num-input-clear {
+  width: 38px;
+  height: 38px;
+  margin-right: var(--gutter-xs);
+}
+
+.amount-big .num-input-clear .icon {
+  width: 21px;
+  height: 21px;
+}
+
+@media (max-width: 720px) {
+  .amount-big .input {
+    font-size: 32px;
+    line-height: 40px;
+    letter-spacing: -0.25px;
+  }
+}
+
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-wrap .input {
+  padding-right: 64px;
+}
+
+.input-tag {
+  position: absolute;
+  right: var(--gutter-md);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--surface-card);
+  padding: var(--gutter-xs) var(--gutter-sm);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-soft);
+  pointer-events: none;
+}
+
+/* ---------- Stepper cantidad ---------- */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gutter-xs);
+  background: var(--surface-inset);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  padding: 2px;
+}
+
+.stepper__btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  transition: background-color var(--dur-state) var(--ease-state);
+}
+
+.stepper__btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.stepper__value {
+  min-width: 24px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Barra de progreso ---------- */
+.progress {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  overflow: hidden;
+}
+
+.progress__fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  transition: width var(--dur-enter) var(--ease-enter);
+}
+
+/* ---------- Modal / Bottom sheet ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(31, 29, 43, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--gutter-lg);
+  z-index: 60;
+  animation: fade-in var(--dur-enter) var(--ease-enter);
+}
+
+[data-theme='dark'] .overlay {
+  background: rgba(8, 7, 14, 0.6);
+}
+
+.sheet {
+  background: var(--surface-card);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-modal);
+  width: 100%;
+  max-width: 460px;
+  max-height: min(88vh, 720px);
+  overflow-y: auto;
+  padding: var(--gutter-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-lg);
+  animation: sheet-in var(--dur-enter) var(--ease-enter);
+}
+
+/* Calculadora: todo el teclado visible, sin scroll. */
+.sheet--calc {
+  max-height: min(92vh, 560px);
+  overflow: hidden;
+  gap: var(--gutter-md);
+  padding: var(--gutter-lg);
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-md);
+}
+
+.sheet__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-md);
+  min-width: 0;
+}
+
+.sheet__grabber {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--outline-variant);
+  margin: 0 auto;
+}
+
+/* En web el modal va centrado: el grabber solo tiene sentido en bottom sheet móvil. */
+@media (min-width: 721px) {
+  .sheet__grabber {
+    display: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .sheet {
+    max-width: none;
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+    max-height: 92vh;
+    padding-bottom: calc(var(--gutter-xl) + env(safe-area-inset-bottom, 0px));
+    animation: sheet-up var(--dur-enter) var(--ease-enter);
+  }
+
+  .sheet--calc {
+    max-height: min(92vh, 560px);
+    overflow: hidden;
+    padding: var(--gutter-md) var(--gutter-lg) calc(var(--gutter-lg) + env(safe-area-inset-bottom, 0px));
+    gap: var(--gutter-sm);
+  }
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
+/* ---------- Icono circular (avatar de moneda) ---------- */
+.coin {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.coin--bcv {
+  background: var(--bcv-bg);
+  color: var(--bcv-ink);
+}
+.coin--euro {
+  background: var(--euro-bg);
+  color: var(--euro-ink);
+}
+.coin--usdt {
+  background: var(--usdt-bg);
+  color: var(--usdt-ink);
+}
+.coin--bs {
+  background: var(--propia-bg);
+  color: var(--propia-ink);
+}
+.coin--propia {
+  background: var(--propia-bg);
+  color: var(--propia-ink);
+}
+
+/* ---------- Checkbox circular ---------- */
+.check-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+  color: transparent;
+  transition:
+    background-color var(--dur-state) var(--ease-state),
+    border-color var(--dur-state) var(--ease-state),
+    color var(--dur-state) var(--ease-state);
+}
+
+.check-circle.is-checked {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+/* ---------- Fila de equivalencia (conversor) ---------- */
+.eq-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-md);
+  background: var(--surface-inset);
+  border-radius: var(--radius-lg);
+  padding: var(--gutter-md) var(--gutter-lg);
+  border: 1px solid transparent;
+  transition: border-color var(--dur-state) var(--ease-state);
+}
+
+.eq-row:hover {
+  border-color: var(--outline-variant);
+}
+
+.eq-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.eq-row__label {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-sm);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.eq-row__value {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: -0.2px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gutter-xs);
+  border-radius: var(--radius-full);
+  background: var(--surface-card);
+  border: 1px solid var(--outline-variant);
+  padding: var(--gutter-sm) var(--gutter-md);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+  transition: background-color var(--dur-state) var(--ease-state);
+}
+
+.copy-btn:hover {
+  background: var(--primary-container);
+}
+
+.copy-btn.is-copied {
+  background: var(--usdt-bg);
+  color: var(--usdt-ink);
+  border-color: transparent;
+}
+
+/* ---------- Nota / preview lavender ---------- */
+.note-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-sm);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-radius: var(--radius-lg);
+  padding: var(--gutter-md) var(--gutter-lg);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Checkbox bonito ---------- */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-md);
+  cursor: pointer;
+  user-select: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.check-row input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.check-box {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid var(--outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  flex-shrink: 0;
+  transition:
+    background-color var(--dur-state) var(--ease-state),
+    border-color var(--dur-state) var(--ease-state),
+    color var(--dur-state) var(--ease-state),
+    transform var(--dur-state) var(--ease-state);
+}
+
+.check-row:hover .check-box {
+  border-color: var(--lilac);
+}
+
+.check-row input:checked + .check-box {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  transform: scale(1.04);
+}
+
+.check-row input:focus-visible + .check-box {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+/* ---------- Editor de mensaje para compartir ---------- */
+.share-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
+}
+
+.share-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-sm);
+  min-height: 0;
+}
+
+.share-pick__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-sm);
+  flex-wrap: wrap;
+}
+
+.share-pick__tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.share-tool {
+  border-radius: var(--radius-full);
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--primary);
+  transition: background-color var(--dur-state) var(--ease-state);
+}
+
+.share-tool:hover:not(:disabled) {
+  background: var(--primary-container);
+}
+
+.share-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.share-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xs);
+  max-height: 228px;
+  overflow-y: auto;
+  padding: 2px;
+  margin: -2px;
+}
+
+.share-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gutter-sm);
+  padding: var(--gutter-sm) var(--gutter-md);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  border: 1px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--dur-state) var(--ease-state),
+    border-color var(--dur-state) var(--ease-state);
+}
+
+.share-item:hover {
+  border-color: var(--outline-variant);
+}
+
+.share-item.is-selected {
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+.share-item.is-locked {
+  cursor: default;
+}
+
+.share-item input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.share-item:hover .check-box {
+  border-color: var(--lilac);
+}
+
+.share-item input:checked + .check-box {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  transform: scale(1.04);
+}
+
+.share-item input:focus-visible + .check-box {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+.share-item.is-locked .check-box {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  opacity: 0.75;
+}
+
+.share-item .check-box {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  margin-top: 1px;
+}
+
+.share-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  transition: opacity var(--dur-state) var(--ease-state);
+}
+
+.share-item:not(.is-selected) .share-item__body {
+  opacity: 0.6;
+}
+
+.share-item__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.share-item__fixed {
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+}
+
+.share-item__preview {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.share-textarea {
+  resize: vertical;
+  min-height: 132px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* ---------- Instalar app (PWA) ---------- */
+.install-guide__intro {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.install-guide {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-sm);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+}
+
+.install-guide li::marker {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* ---------- Snack / toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  padding: var(--gutter-md) var(--gutter-xl);
+  border-radius: var(--radius-full);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow-float);
+  z-index: 80;
+  animation: fade-in var(--dur-state) var(--ease-state);
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+@media (min-width: 960px) {
+  .toast {
+    bottom: 32px;
+  }
+}
+
+/* ---------- Banner de aviso (API / respaldo) ---------- */
+.notice-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-md);
+  background: var(--euro-bg);
+  color: var(--euro-ink);
+  border-radius: var(--radius-lg);
+  padding: var(--gutter-md) var(--gutter-lg);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.notice-bar__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice-bar .btn--soft {
+  background: var(--surface-card);
+  border-color: transparent;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.notice-bar .btn--ghost {
+  color: inherit;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .notice-bar {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .notice-bar__text {
+    flex: 1 1 100%;
+  }
+
+  .notice-bar .btn {
+    margin-top: var(--gutter-xs);
+  }
+}
