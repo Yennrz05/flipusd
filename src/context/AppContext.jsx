@@ -18,61 +18,34 @@ function uid(prefix = 'id') {
   return `${prefix}_${Date.now().toString(36)}_${uidCounter}`;
 }
 
-function seedList() {
-  return {
-    id: uid('list'),
-    title: 'Lista de precios',
-    budget: 80,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    items: [
-      {
-        id: uid('item'),
-        name: 'Servicio de internet',
-        note: 'Mensual',
-        price: 25,
-        rate: 'BCV',
-        qty: 1,
-        checked: true,
-      },
-      {
-        id: uid('item'),
-        name: 'Recarga telefónica',
-        note: '',
-        price: 5,
-        rate: 'USDT',
-        qty: 1,
-        checked: true,
-      },
-      {
-        id: uid('item'),
-        name: 'Almuerzo',
-        note: 'Para hoy',
-        price: 12,
-        rate: 'BCV',
-        qty: 2,
-        checked: false,
-      },
-      {
-        id: uid('item'),
-        name: 'Taxi',
-        note: '',
-        price: 350,
-        rate: 'BS',
-        qty: 1,
-        checked: true,
-      },
-      {
-        id: uid('item'),
-        name: 'Producto variado',
-        note: '',
-        price: 7.2,
-        rate: 'EUR',
-        qty: 1,
-        checked: false,
-      },
-    ],
-  };
+/**
+ * La app antes creaba una "Lista de precios" con 5 ítems de ejemplo.
+ * Detectamos esa lista exacta para quitarla en equipos que ya la tengan guardada;
+ * cualquier lista creada o editada por el usuario se conserva.
+ */
+const LEGACY_SEED_SIGNATURE = [
+  ['Servicio de internet', 'Mensual', 25, 'BCV', 1, true],
+  ['Recarga telefónica', '', 5, 'USDT', 1, true],
+  ['Almuerzo', 'Para hoy', 12, 'BCV', 2, false],
+  ['Taxi', '', 350, 'BS', 1, true],
+  ['Producto variado', '', 7.2, 'EUR', 1, false],
+];
+
+function isLegacySeedList(list) {
+  if (!list || list.title !== 'Lista de precios' || !Array.isArray(list.items)) return false;
+  if (list.items.length !== LEGACY_SEED_SIGNATURE.length) return false;
+  return LEGACY_SEED_SIGNATURE.every(([name, note, price, rate, qty, checked], i) => {
+    const it = list.items[i];
+    return (
+      it &&
+      it.name === name &&
+      it.note === note &&
+      it.price === price &&
+      it.rate === rate &&
+      it.qty === qty &&
+      it.checked === checked
+    );
+  });
 }
 
 const EMPTY_STATE = {
@@ -89,14 +62,15 @@ export function AppProvider({ children }) {
     // La tasa propia solo se muestra si fue definida explícitamente por el usuario.
     const storedCustom = store.load('customRate', null);
     const customRate = storedCustom?.defined ? storedCustom : EMPTY_STATE.customRate;
-    let lists = store.load('lists', null);
-    let activeListId = store.load('activeListId', null);
-    // Solo si nunca hubo datos: una lista vacía ([]) es un estado válido.
-    if (!Array.isArray(lists)) {
-      const seeded = seedList();
-      lists = [seeded];
-      activeListId = seeded.id;
-    }
+    const storedLists = store.load('lists', []);
+    // Sin listas por defecto: el usuario crea las suyas desde cero.
+    const lists = Array.isArray(storedLists)
+      ? storedLists.filter((l) => l && !isLegacySeedList(l))
+      : [];
+    const storedActiveId = store.load('activeListId', null);
+    const activeListId = lists.some((l) => l.id === storedActiveId)
+      ? storedActiveId
+      : (lists[0]?.id ?? null);
     const history = store.load('history', []) ?? [];
     return { rates, customRate, lists, activeListId, history };
   });
