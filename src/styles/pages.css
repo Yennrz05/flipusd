@@ -693,9 +693,10 @@
 
 .chart-legend {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--gutter-md);
+  gap: var(--gutter-xs) var(--gutter-md);
   padding: var(--gutter-sm) var(--gutter-xs) 0;
   font-size: 12px;
   letter-spacing: 0.2px;

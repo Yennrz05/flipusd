@@ -457,10 +457,11 @@ export default function LineChart({
 
 /** Mini-gráfica de tendencia 7 días para el panel derecho de Inicio. */
 export function TrendCard({ points, onOpenRates, loading = false }) {
-  const { bcvSeries, usdtSeries, dates, delta } = useMemo(() => {
+  const { bcvSeries, euroSeries, usdtSeries, dates, delta } = useMemo(() => {
     const p = points ?? [];
     return {
       bcvSeries: p.map((x) => x.bcv),
+      euroSeries: p.map((x) => x.eur),
       usdtSeries: p.map((x) => x.usdt),
       dates: p.map((x) => x.date),
       delta:
@@ -477,10 +478,10 @@ export function TrendCard({ points, onOpenRates, loading = false }) {
       <div className="card__head">
         <div className="card__titles">
           <h2 className="t-title">Tendencia 7 días</h2>
-          <span className="t-label-sm t-muted">BCV vs USDT (Bs)</span>
+          <span className="t-label-sm t-muted">BCV · Euro · USDT (Bs)</span>
         </div>
-        <span className="chip chip--tint-usdt num">
-          {delta >= 0 ? '+' : ''}
+        <span className="chip chip--tint-usdt num" title="Variación semanal del USDT">
+          USDT {delta >= 0 ? '+' : ''}
           {delta.toFixed(1).replace('.', ',')}% sem.
         </span>
       </div>
@@ -490,12 +491,13 @@ export function TrendCard({ points, onOpenRates, loading = false }) {
           height={150}
           series={[
             { key: 'usdt', label: 'USDT', color: 'var(--usdt-dot)', values: usdtSeries },
+            { key: 'euro', label: 'Euro BCV', color: 'var(--euro-dot)', values: euroSeries },
             { key: 'bcv', label: 'BCV', color: 'var(--bcv-dot)', values: bcvSeries },
           ]}
           dates={dates}
           loading={loading}
           yTickCount={2}
-          ariaLabel="Tendencia BCV y USDT de los últimos 7 días"
+          ariaLabel="Tendencia BCV, Euro y USDT de los últimos 7 días"
         />
       </div>
 
@@ -503,6 +505,10 @@ export function TrendCard({ points, onOpenRates, loading = false }) {
         <span className="chart-legend__item chart-legend__item--bcv num">
           <span className="dot dot--xs dot--bcv" />
           BCV: {last ? fmtNum(last.bcv) : '—'}
+        </span>
+        <span className="chart-legend__item chart-legend__item--euro num">
+          <span className="dot dot--xs dot--euro" />
+          Euro: {last ? fmtNum(last.eur) : '—'}
         </span>
         <span className="chart-legend__item chart-legend__item--usdt num">
           <span className="dot dot--xs dot--usdt" />
