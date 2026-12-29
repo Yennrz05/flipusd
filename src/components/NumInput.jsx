@@ -18,7 +18,8 @@ function parseRaw(raw) {
 
 /**
  * Limpia lo escrito: dígitos, un separador decimal (coma o punto) y máximo
- * `decimals` decimales. Mientras se edita, la coma siempre queda visible.
+ * `decimals` decimales. Mientras se edita, la coma y los decimales siempre
+ * quedan visibles, rellenando con ceros los espacios libres ("12,00").
  */
 function normalizeRaw(candidate, decimals) {
   const compact = String(candidate).replace(/\s/g, '').replace(/[^\d.,]/g, '');
@@ -34,7 +35,7 @@ function normalizeRaw(candidate, decimals) {
   intPart = intPart.replace(/^0+(?=\d)/, '');
   if (decimals <= 0) return intPart;
   if (!intPart) intPart = '0';
-  return `${intPart},${decPart}`;
+  return `${intPart},${decPart.padEnd(decimals, '0')}`;
 }
 
 /**
@@ -97,10 +98,11 @@ function normalizePasted(text, decimals) {
 }
 
 /**
- * NumInput — campo monetario con coma decimal siempre visible al editar:
- * "2" → "2," · "2,05" → "2,05". Acepta coma o punto como separador.
+ * NumInput — campo monetario con coma decimal y ceros fijos al editar:
+ * "2" → "2,00" · "2,05" → "2,05". Acepta coma o punto como separador.
  * Los dígitos van a la parte entera si el cursor está antes de la coma, o a
  * los decimales si se hace clic después de la coma o se escribe la coma.
+ * Los ceros decimales se conservan al borrar y se sobreescriben al escribir.
  * Al salir del campo se muestra formateado ("2,05" / "1.900,10").
  * La moneda se muestra a la derecha como segmento fijo ("12,50 | $"),
  * y se puede borrar todo (Esc o botón de borrar).
