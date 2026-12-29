@@ -644,9 +644,11 @@
   opacity: 1;
 }
 
-.num-input-clear:hover {
-  background: color-mix(in srgb, var(--error) 10%, transparent);
-  color: var(--error);
+@media (hover: hover) {
+  .num-input-clear:hover {
+    background: color-mix(in srgb, var(--error) 10%, transparent);
+    color: var(--error);
+  }
 }
 
 .num-input-clear:active {
@@ -667,6 +669,21 @@
 .amount-big .num-input-clear .icon {
   width: 21px;
   height: 21px;
+}
+
+/* En pantallas táctiles no hay hover: el botón de borrar queda siempre visible
+   cuando hay monto, con un área de toque más cómoda. */
+@media (hover: none), (pointer: coarse) {
+  .num-input-clear {
+    opacity: 1;
+    width: 36px;
+    height: 36px;
+  }
+
+  .amount-big .num-input-clear {
+    width: 42px;
+    height: 42px;
+  }
 }
 
 @media (max-width: 720px) {
