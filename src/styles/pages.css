@@ -579,6 +579,107 @@
 }
 
 /* ---------------- Tasas / Gráficas ---------------- */
+.rates-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xl);
+}
+
+/* Control de cambio diario del BCV (4:00-5:00 p. m. hora Venezuela) */
+.bcv-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xs);
+  padding: var(--gutter-sm) var(--gutter-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-inset);
+  border: 1px dashed var(--outline-variant);
+}
+
+.bcv-next.is-preview {
+  border-style: solid;
+  border-color: var(--bcv-dot);
+  background: var(--bcv-bg);
+  color: var(--bcv-ink);
+}
+
+.bcv-next__main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-sm);
+  flex-wrap: wrap;
+}
+
+.bcv-next__info {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-sm);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bcv-next__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-card);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.bcv-next.is-preview .bcv-next__pill {
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+  color: var(--bcv-ink);
+}
+
+.bcv-next__value {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.bcv-next.is-preview .bcv-next__value {
+  color: var(--bcv-ink);
+}
+
+.bcv-next__date {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.bcv-next.is-preview .bcv-next__date {
+  color: var(--bcv-ink);
+  opacity: 0.85;
+}
+
+.bcv-next__btn {
+  padding: var(--gutter-xs) var(--gutter-md);
+  font-size: 12px;
+  line-height: 16px;
+  min-height: 32px;
+}
+
+.bcv-next__notice {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--error);
+}
+
 .rates-head {
   display: flex;
   flex-wrap: wrap;
@@ -634,6 +735,20 @@
   color: var(--text-muted);
 }
 
+.rate-summary__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--bcv-bg);
+  color: var(--bcv-ink);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+}
+
 .rate-summary__value {
   font-family: var(--font-display);
   font-size: 28px;
@@ -667,6 +782,46 @@
   font-weight: 500;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* Tasas del día anterior (Inicio) */
+.prev-rates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-xs);
+  padding: var(--gutter-sm) var(--gutter-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-soft);
+}
+
+.prev-rates__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: var(--text-muted);
+}
+
+.prev-rates__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--gutter-md);
+}
+
+.prev-rates__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Gráfica SVG */

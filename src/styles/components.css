@@ -863,6 +863,10 @@
 }
 
 .eq-row__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--gutter-sm);
   font-family: var(--font-display);
   font-size: 24px;
   line-height: 30px;
@@ -872,15 +876,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-.eq-row__gap {
+/* + IVA / + IGTF junto al monto para que se note cuando están activos */
+.tax-badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--gutter-xs);
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  color: var(--primary);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: var(--font-body);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
 }
 
 .copy-btn {

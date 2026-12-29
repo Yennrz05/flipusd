@@ -672,6 +672,10 @@
   .page-grid {
     gap: var(--gutter-lg);
   }
+
+  .rates-page {
+    gap: var(--gutter-lg);
+  }
 }
 
 @media (max-width: 560px) {

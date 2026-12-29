@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon';
 import LineChart from '../components/home/TrendCard';
+import BcvNextToggle from '../components/BcvNextToggle';
 import { useApp } from '../context/AppContext';
 import { getRateHistory, getRatesForDay } from '../services/ratesService';
 import { brechaBcvUsdt, brechaBcvEur, variation } from '../utils/calc';
@@ -15,7 +16,7 @@ const RANGES = [
 
 
 export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
-  const { rates, customRate } = useApp();
+  const { rates, nextBcv, previewRates, previewingNext } = useApp();
   const [range, setRange] = useState('1M');
   const [points, setPoints] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -112,6 +113,13 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
 
   const prevVar = (cur, prev) => (prev ? variation(cur, prev) : 0);
 
+  const showNextBcvCard = previewingNext && nextBcv?.bcv != null;
+  const showNextEurCard = previewingNext && nextBcv?.eur != null;
+  const prevCardBcv = showNextBcvCard ? rates.bcv : points[points.length - 2]?.bcv;
+  const prevCardEur = showNextEurCard ? rates.eur : points[points.length - 2]?.eur;
+  const shownBcv = showNextBcvCard ? previewRates.bcv : rates.bcv;
+  const shownEur = showNextEurCard ? previewRates.eur : rates.eur;
+
   return (
     <div className="rates-page">
       <div className="rates-head">
@@ -130,6 +138,8 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
         </div>
       </div>
 
+      <BcvNextToggle />
+
       {/* 3 tarjetas resumen */}
       <div className="summary-cards">
         <article className="rate-summary">
@@ -137,18 +147,19 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
             <div className="rate-summary__name">
               <span className="dot dot--bcv" />
               BCV
+              {showNextBcvCard ? <span className="rate-summary__tag">Próxima</span> : null}
             </div>
-            <span className={`chip ${prevVar(rates.bcv, points[points.length - 2]?.bcv) >= 0 ? 'chip--tint-bcv' : 'chip--tint-euro'} num`}>
-              {fmtPct(prevVar(rates.bcv, points[points.length - 2]?.bcv))}
+            <span className={`chip ${prevVar(shownBcv, prevCardBcv) >= 0 ? 'chip--tint-bcv' : 'chip--tint-euro'} num`}>
+              {fmtPct(prevVar(shownBcv, prevCardBcv))}
             </span>
           </div>
-          <div className="rate-summary__value num">{fmtNum(rates.bcv)} Bs</div>
+          <div className="rate-summary__value num">{fmtNum(shownBcv)} Bs</div>
           <div className="rate-summary__gaps num">
-            <span className="rate-summary__gap">Brecha BCV/USDT: {fmtNum(brechaBcvUsdt(rates), 2)}%</span>
-            <span className="rate-summary__gap">Brecha BCV/EUR: {fmtNum(brechaBcvEur(rates), 2)}%</span>
+            <span className="rate-summary__gap">Brecha BCV/USDT: {fmtNum(brechaBcvUsdt(previewRates), 2)}%</span>
+            <span className="rate-summary__gap">Brecha BCV/EUR: {fmtNum(brechaBcvEur(previewRates), 2)}%</span>
           </div>
           <div className="rate-summary__prev num">
-            Día anterior: {fmtNum(points[points.length - 2]?.bcv ?? rates.bcv)} Bs
+            {showNextBcvCard ? 'Hoy' : 'Día anterior'}: {fmtNum(prevCardBcv ?? shownBcv)} Bs
           </div>
         </article>
 
@@ -157,17 +168,18 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
             <div className="rate-summary__name">
               <span className="dot dot--euro" />
               Euro BCV
+              {showNextEurCard ? <span className="rate-summary__tag">Próxima</span> : null}
             </div>
-            <span className={`chip ${prevVar(rates.eur, points[points.length - 2]?.eur) >= 0 ? 'chip--tint-euro' : 'chip--tint-bcv'} num`}>
-              {fmtPct(prevVar(rates.eur, points[points.length - 2]?.eur))}
+            <span className={`chip ${prevVar(shownEur, prevCardEur) >= 0 ? 'chip--tint-euro' : 'chip--tint-bcv'} num`}>
+              {fmtPct(prevVar(shownEur, prevCardEur))}
             </span>
           </div>
-          <div className="rate-summary__value num">{fmtNum(rates.eur)} Bs</div>
+          <div className="rate-summary__value num">{fmtNum(shownEur)} Bs</div>
           <div className="rate-summary__gaps num">
-            <span className="rate-summary__gap">Brecha BCV/EUR: {fmtNum(brechaBcvEur(rates), 2)}%</span>
+            <span className="rate-summary__gap">Brecha BCV/EUR: {fmtNum(brechaBcvEur(previewRates), 2)}%</span>
           </div>
           <div className="rate-summary__prev num">
-            Día anterior: {fmtNum(points[points.length - 2]?.eur ?? rates.eur)} Bs
+            {showNextEurCard ? 'Hoy' : 'Día anterior'}: {fmtNum(prevCardEur ?? shownEur)} Bs
           </div>
         </article>
 
@@ -183,7 +195,7 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
           </div>
           <div className="rate-summary__value num">{fmtNum(rates.usdt)} Bs</div>
           <div className="rate-summary__gaps num">
-            <span className="rate-summary__gap">Brecha BCV/USDT: {fmtNum(brechaBcvUsdt(rates), 2)}%</span>
+            <span className="rate-summary__gap">Brecha BCV/USDT: {fmtNum(brechaBcvUsdt(previewRates), 2)}%</span>
           </div>
           <div className="rate-summary__prev num">
             Día anterior: {fmtNum(points[points.length - 2]?.usdt ?? rates.usdt)} Bs

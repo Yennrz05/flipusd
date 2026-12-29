@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from '../Icon';
 import NumInput from '../NumInput';
 import ShareModal from '../ShareModal';
+import BcvNextToggle from '../BcvNextToggle';
 import { useApp } from '../../context/AppContext';
-import { CURRENCY_INFO, equivalences, brechaBcvUsdt, brechaBcvEur } from '../../utils/calc';
+import { CURRENCY_INFO, equivalences } from '../../utils/calc';
 import { fmtCopy, fmtNum } from '../../utils/format';
 
 function parseAmount(str) {
@@ -12,7 +13,7 @@ function parseAmount(str) {
 }
 
 export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxState, externalAmount }) {
-  const { rates, customRate } = useApp();
+  const { previewRates, customRate } = useApp();
   const [base, setBase] = useState('BCV');
   const [amount, setAmount] = useState(1);
   const [copiedKey, setCopiedKey] = useState(null);
@@ -28,8 +29,8 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
   }, [externalAmount?.nonce]);
 
   const ratesWithPropia = useMemo(
-    () => ({ ...rates, propia: customRate?.value || 0 }),
-    [rates, customRate],
+    () => ({ ...previewRates, propia: customRate?.value || 0 }),
+    [previewRates, customRate],
   );
 
   const multiplier = (iva ? 1.16 : 1) * (igtf ? 1.03 : 1);
@@ -115,19 +116,6 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
         text: `• ${label}: ${fmtNum(eqs[key])} ${row.unit}`,
       };
     }),
-    {
-      id: 'gap-usdt',
-      label: 'Brecha BCV/USDT',
-      defaultSelected: false,
-      gapBefore: true,
-      text: `Brecha BCV/USDT: ${fmtNum(brechaBcvUsdt(rates), 2)}%`,
-    },
-    {
-      id: 'gap-eur',
-      label: 'Brecha BCV/EUR',
-      defaultSelected: false,
-      text: `Brecha BCV/EUR: ${fmtNum(brechaBcvEur(rates), 2)}%`,
-    },
   ];
 
   /** Abre el editor para elegir y editar el resumen antes de enviarlo por WhatsApp. */
@@ -162,6 +150,8 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
           </button>
         </div>
       </div>
+
+      <BcvNextToggle />
 
       <div className="pill-tabs" role="tablist" aria-label="Seleccionar moneda base">
         {bases.map((key) => (
@@ -213,17 +203,12 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
                   <span>{key === 'PROPIA' ? customRate?.name || 'Personalizada' : row.label}</span>
                 </div>
                 <div className="eq-row__value">
-                  {fmtNum(eqs[key])} {row.unit}
+                  <span className="eq-row__amount">
+                    {fmtNum(eqs[key])} {row.unit}
+                  </span>
+                  {iva ? <span className="tax-badge">+ IVA 16%</span> : null}
+                  {igtf ? <span className="tax-badge">+ IGTF 3%</span> : null}
                 </div>
-                {key === 'EUR' || key === 'USDT' ? (
-                  <div className="eq-row__gap num">
-                    <Icon name="trending" size={12} />
-                    <span>
-                      Brecha BCV/{key}:{' '}
-                      {fmtNum(key === 'EUR' ? brechaBcvEur(rates) : brechaBcvUsdt(rates), 2)}%
-                    </span>
-                  </div>
-                ) : null}
               </div>
               <button
                 type="button"
@@ -248,13 +233,13 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
             onClick={() => onOpenCalc?.({ onSend: setAmount })}
           >
             <span className="tool-tile__icon">
-              <Icon name="calc" size={22} />
+              <Icon name="calculator" size={24} />
             </span>
             <span className="tool-tile__label">Calculadora</span>
           </button>
           <button type="button" className="tool-tile" onClick={() => onOpenSplit?.('split')}>
             <span className="tool-tile__icon">
-              <Icon name="plus_minus" size={22} />
+              <Icon name="split" size={24} />
             </span>
             <span className="tool-tile__label">Dividir / Pago mixto</span>
           </button>

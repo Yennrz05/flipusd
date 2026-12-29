@@ -9,6 +9,7 @@ import {
 } from 'react';
 import * as ratesService from '../services/ratesService';
 import * as store from '../services/storageService';
+import { isBcvUpdateWindow, vetDayKey } from '../utils/vet';
 
 const AppContext = createContext(null);
 
@@ -56,9 +57,50 @@ const EMPTY_STATE = {
   history: [],
 };
 
+/** Limpia y valida la tasa del siguiente día guardada para uso sin conexión. */
+function normalizeNextBcv(raw) {
+  if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || ''))) return null;
+  const bcv = Number(raw.bcv);
+  const eur = Number(raw.eur);
+  const hasBcv = Number.isFinite(bcv) && bcv > 0;
+  const hasEur = Number.isFinite(eur) && eur > 0;
+  if (!hasBcv && !hasEur) return null;
+  return {
+    date: raw.date,
+    bcvDate: raw.bcvDate || (hasBcv ? raw.date : null),
+    eurDate: raw.eurDate || (hasEur ? raw.date : null),
+    bcv: hasBcv ? bcv : null,
+    eur: hasEur ? eur : null,
+    fetchedAt: raw.fetchedAt || null,
+  };
+}
+
+/**
+ * Si el día de la tasa del siguiente día ya llegó, la promovemos a tasa
+ * vigente (funciona aunque el usuario esté sin conexión).
+ */
+function promoteNextIntoRates(rates, nextBcv, today) {
+  if (!nextBcv || nextBcv.date > today) return { rates, nextBcv };
+  const bcvDate = nextBcv.bcvDate || nextBcv.date;
+  const eurDate = nextBcv.eurDate || nextBcv.date;
+  const promoteBcv = nextBcv.bcv != null && (!rates.bcvDate || bcvDate >= rates.bcvDate);
+  const promoteEur = nextBcv.eur != null && (!rates.eurDate || eurDate >= rates.eurDate);
+  if (!promoteBcv && !promoteEur) return { rates, nextBcv: null };
+  const stamped = new Date(`${nextBcv.date}T00:00:00-04:00`);
+  return {
+    nextBcv: null,
+    rates: {
+      ...rates,
+      ...(promoteBcv ? { bcv: nextBcv.bcv, bcvDate } : {}),
+      ...(promoteEur ? { eur: nextBcv.eur, eurDate } : {}),
+      updatedAt: Number.isNaN(stamped.getTime()) ? rates.updatedAt : stamped.toISOString(),
+    },
+  };
+}
+
 export function AppProvider({ children }) {
   const [state, setState] = useState(() => {
-    const rates = store.load('rates', null) ?? EMPTY_STATE.rates;
+    let rates = store.load('rates', null) ?? EMPTY_STATE.rates;
     // La tasa propia solo se muestra si fue definida explícitamente por el usuario.
     const storedCustom = store.load('customRate', null);
     const customRate = storedCustom?.defined ? storedCustom : EMPTY_STATE.customRate;
@@ -72,7 +114,13 @@ export function AppProvider({ children }) {
       ? storedActiveId
       : (lists[0]?.id ?? null);
     const history = store.load('history', []) ?? [];
-    return { rates, customRate, lists, activeListId, history };
+    let nextBcv = normalizeNextBcv(store.load('nextBcv', null));
+    if (nextBcv) {
+      const promoted = promoteNextIntoRates(rates, nextBcv, vetDayKey());
+      rates = promoted.rates;
+      nextBcv = promoted.nextBcv;
+    }
+    return { rates, customRate, lists, activeListId, history, nextBcv };
   });
 
   const [isOnline, setIsOnline] = useState(
@@ -81,10 +129,35 @@ export function AppProvider({ children }) {
   const [ratesNotice, setRatesNotice] = useState(null);
   const [ratesSource, setRatesSource] = useState('cache');
   const [isRefreshingRates, setIsRefreshingRates] = useState(false);
+  const [showNextBcv, setShowNextBcv] = useState(false);
+  const [isCheckingNext, setIsCheckingNext] = useState(false);
+  const [vetTick, setVetTick] = useState(() => Date.now());
 
   // Ref de estado para snapshots en historial sin stale closures.
   const stateRef = useRef(state);
   stateRef.current = state;
+  const checkingNextRef = useRef(false);
+
+  // Reloj de Venezuela: abre la ventana de consulta a las 4:00 p. m. y
+  // detecta el cambio de día para promover la tasa siguiente.
+  useEffect(() => {
+    const id = setInterval(() => setVetTick(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const vetToday = vetDayKey(new Date(vetTick));
+  const bcvWindow = isBcvUpdateWindow(new Date(vetTick));
+  const bcvNextAvailable = Boolean(state.nextBcv && state.nextBcv.date > vetToday);
+  const bcvNextVisible = bcvWindow || bcvNextAvailable;
+  const previewingNext = showNextBcv && bcvNextAvailable;
+  const previewRates = useMemo(() => {
+    if (!previewingNext || !state.nextBcv) return state.rates;
+    return {
+      ...state.rates,
+      bcv: state.nextBcv.bcv ?? state.rates.bcv,
+      eur: state.nextBcv.eur ?? state.rates.eur,
+    };
+  }, [previewingNext, state.nextBcv, state.rates]);
 
   useEffect(() => {
     const on = () => setIsOnline(true);
@@ -104,6 +177,7 @@ export function AppProvider({ children }) {
     store.save('lists', state.lists);
     store.save('activeListId', state.activeListId);
     store.save('history', state.history);
+    store.save('nextBcv', state.nextBcv);
   }, [state]);
 
   /** Carga / recarga de tasas: API real con fallback notificado. */
@@ -111,16 +185,30 @@ export function AppProvider({ children }) {
     setIsRefreshingRates(true);
     try {
       const result = await ratesService.getRates();
-      setState((s) => ({
-        ...s,
-        rates: {
-          bcv: result.bcv,
-          eur: result.eur,
-          usdt: result.usdt,
-          updatedAt: result.updatedAt,
-          source: result.source,
-        },
-      }));
+      const today = vetDayKey();
+      setState((s) => {
+        const next = s.nextBcv && s.nextBcv.date <= today ? null : s.nextBcv;
+        const stateDate = s.rates.bcvDate || '';
+        const resultDate = result.bcvDate || '';
+        // Si ya tenemos una tasa con fecha más reciente (por ejemplo la promovida
+        // al cambiar el día), no retrocedemos a una respuesta/caché vieja.
+        if (stateDate && (!resultDate || stateDate > resultDate)) {
+          return { ...s, nextBcv: next };
+        }
+        return {
+          ...s,
+          nextBcv: next,
+          rates: {
+            bcv: result.bcv,
+            eur: result.eur,
+            usdt: result.usdt,
+            bcvDate: result.bcvDate ?? s.rates.bcvDate ?? null,
+            eurDate: result.eurDate ?? s.rates.eurDate ?? null,
+            updatedAt: result.updatedAt,
+            source: result.source,
+          },
+        };
+      });
       setRatesSource(result.source);
       setRatesNotice(result.notice ?? null);
       return result;
@@ -133,12 +221,87 @@ export function AppProvider({ children }) {
     syncRates();
   }, [syncRates]);
 
+  /**
+   * Consulta si el BCV ya publicó la tasa del siguiente día hábil.
+   * Sin conexión devuelve la última tasa siguiente guardada (si sigue vigente).
+   */
+  const checkNextBcv = useCallback(async ({ silent = false } = {}) => {
+    if (checkingNextRef.current) {
+      const today = vetDayKey();
+      const cached = stateRef.current.nextBcv;
+      return cached && cached.date > today
+        ? { available: true, next: cached, fromCache: true, busy: true }
+        : { available: false, busy: true };
+    }
+    checkingNextRef.current = true;
+    if (!silent) setIsCheckingNext(true);
+    try {
+      const latest = await ratesService.fetchLatestOfficialRates();
+      const today = vetDayKey();
+      const bcvFuture = latest.bcv != null && latest.bcvDate && latest.bcvDate > today;
+      const eurFuture = latest.eur != null && latest.eurDate && latest.eurDate > today;
+      if (bcvFuture || eurFuture) {
+        const bcvDate = bcvFuture ? latest.bcvDate : null;
+        const eurDate = eurFuture ? latest.eurDate : null;
+        const next = normalizeNextBcv({
+          date: [bcvDate, eurDate].filter(Boolean).sort().pop(),
+          bcvDate,
+          eurDate,
+          bcv: bcvFuture ? latest.bcv : null,
+          eur: eurFuture ? latest.eur : null,
+          fetchedAt: new Date().toISOString(),
+        });
+        setState((s) => ({ ...s, nextBcv: next }));
+        return { available: true, next, fromCache: false };
+      }
+      const cached = stateRef.current.nextBcv;
+      if (cached && cached.date > today) {
+        return { available: true, next: cached, fromCache: true };
+      }
+      return { available: false, reason: 'pending' };
+    } catch {
+      const today = vetDayKey();
+      const cached = stateRef.current.nextBcv;
+      if (cached && cached.date > today) {
+        return { available: true, next: cached, fromCache: true };
+      }
+      return { available: false, reason: 'offline' };
+    } finally {
+      checkingNextRef.current = false;
+      setIsCheckingNext(false);
+    }
+  }, []);
+
+  // Análisis automático entre las 4:00 p. m. y la medianoche (hora Venezuela).
+  useEffect(() => {
+    if (!isOnline || !bcvWindow) return undefined;
+    checkNextBcv({ silent: true });
+    const id = setInterval(() => checkNextBcv({ silent: true }), 120000);
+    return () => clearInterval(id);
+  }, [isOnline, bcvWindow, checkNextBcv]);
+
+  // Al cambiar el día en Venezuela, la tasa publicada pasa a ser la vigente.
+  const prevVetDayRef = useRef(vetToday);
+  useEffect(() => {
+    if (prevVetDayRef.current === vetToday) return;
+    prevVetDayRef.current = vetToday;
+    setShowNextBcv(false);
+    setState((s) => {
+      const promoted = promoteNextIntoRates(s.rates, s.nextBcv, vetToday);
+      return { ...s, rates: promoted.rates, nextBcv: promoted.nextBcv };
+    });
+    syncRates();
+  }, [vetToday, syncRates]);
+
   const updateRates = useCallback((patch, { manual = true } = {}) => {
+    const today = vetDayKey();
     setState((s) => ({
       ...s,
       rates: {
         ...s.rates,
         ...patch,
+        bcvDate: patch.bcv != null ? today : s.rates.bcvDate,
+        eurDate: patch.eur != null ? today : s.rates.eurDate,
         manual,
         updatedAt: patch.updatedAt ?? new Date().toISOString(),
       },
@@ -294,7 +457,19 @@ export function AppProvider({ children }) {
       const lists = store.load('lists', stateRef.current.lists);
       const history = store.load('history', stateRef.current.history);
       const activeListId = store.load('activeListId', stateRef.current.activeListId);
-      setState({ rates, customRate, lists, history, activeListId });
+      const promoted = promoteNextIntoRates(
+        rates,
+        normalizeNextBcv(store.load('nextBcv', null)),
+        vetDayKey(),
+      );
+      setState({
+        rates: promoted.rates,
+        customRate,
+        lists,
+        history,
+        activeListId,
+        nextBcv: promoted.nextBcv,
+      });
     }
     return res;
   }, []);
@@ -308,6 +483,13 @@ export function AppProvider({ children }) {
       ratesNotice,
       ratesSource,
       isRefreshingRates,
+      showNextBcv,
+      setShowNextBcv,
+      checkNextBcv,
+      isCheckingNext,
+      bcvNextVisible,
+      previewingNext,
+      previewRates,
       syncRates,
       updateRates,
       setCustomRate,
@@ -332,6 +514,12 @@ export function AppProvider({ children }) {
       ratesNotice,
       ratesSource,
       isRefreshingRates,
+      showNextBcv,
+      checkNextBcv,
+      isCheckingNext,
+      bcvNextVisible,
+      previewingNext,
+      previewRates,
       syncRates,
       updateRates,
       setCustomRate,

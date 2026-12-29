@@ -21,6 +21,9 @@ import { load, save } from './storageService';
 
 const API_DOLLARS = 'https://ve.dolarapi.com/v1/dolares';
 const API_EURO = 'https://ve.dolarapi.com/v1/euros/oficial';
+// Última tasa publicada, aunque su fecha valor sea del siguiente día hábil.
+const API_DOLLAR_LATEST = 'https://ve.dolarapi.com/v1/dolares/oficial/ultimo';
+const API_EURO_LATEST = 'https://ve.dolarapi.com/v1/euros/oficial/ultimo';
 const API_DOLLAR_HISTORY = 'https://ve.dolarapi.com/v1/historicos/dolares';
 const API_EURO_HISTORY = 'https://ve.dolarapi.com/v1/historicos/euros';
 const TIMEOUT_MS = 8000;
@@ -193,6 +196,17 @@ function pickRate(payload, fuente) {
   return num(item?.promedio);
 }
 
+/** Extrae la fecha valor (YYYY-MM-DD) de un campo fechaActualizacion. */
+function dateKeyFromStamp(stamp) {
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(stamp || ''));
+  return m ? m[1] : null;
+}
+
+function officialItem(payload) {
+  const list = Array.isArray(payload) ? payload : payload ? [payload] : [];
+  return list.find((x) => x?.fuente === 'oficial') ?? list[0] ?? null;
+}
+
 /**
  * Descarga las 3 tasas actuales desde DolarAPI.
  * Lanza error si algo falla (red, CORS, payload inválido).
@@ -221,7 +235,36 @@ export async function fetchLiveRates() {
     bcv,
     eur,
     usdt,
+    bcvDate: dateKeyFromStamp(oficial?.fechaActualizacion),
+    eurDate: dateKeyFromStamp(euro?.fechaActualizacion),
     updatedAt: stamps.length ? new Date(Math.max(...stamps)).toISOString() : new Date().toISOString(),
+  };
+}
+
+/**
+ * Consulta la última tasa oficial publicada por el BCV (dólar y euro).
+ * Entre las 4:00 y 5:00 p. m. (hora Venezuela) el BCV publica la tasa del
+ * siguiente día hábil: estos endpoints la exponen con su fecha valor futura.
+ * Devuelve `null` en cada tasa que no esté disponible.
+ */
+export async function fetchLatestOfficialRates() {
+  const [dolarRes, euroRes] = await Promise.allSettled([
+    fetchJson(API_DOLLAR_LATEST),
+    fetchJson(API_EURO_LATEST),
+  ]);
+
+  if (dolarRes.status === 'rejected' && euroRes.status === 'rejected') {
+    throw dolarRes.reason ?? new Error('Red no disponible');
+  }
+
+  const dolar = dolarRes.status === 'fulfilled' ? officialItem(dolarRes.value) : null;
+  const euro = euroRes.status === 'fulfilled' ? officialItem(euroRes.value) : null;
+
+  return {
+    bcv: num(dolar?.promedio),
+    eur: num(euro?.promedio),
+    bcvDate: dateKeyFromStamp(dolar?.fechaActualizacion),
+    eurDate: dateKeyFromStamp(euro?.fechaActualizacion),
   };
 }
 
@@ -406,6 +449,8 @@ export async function getRates() {
         bcv: cached.bcv,
         eur: cached.eur,
         usdt: cached.usdt,
+        bcvDate: cached.bcvDate ?? null,
+        eurDate: cached.eurDate ?? null,
         updatedAt: cached.updatedAt ?? cached.fetchedAt ?? new Date().toISOString(),
         source: 'cache',
         stale: true,
