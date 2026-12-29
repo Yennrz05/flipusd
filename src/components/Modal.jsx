@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Icon from './Icon';
 
 /**
@@ -19,7 +20,9 @@ export default function Modal({ title, badge, onClose, children, footer, classNa
     };
   }, [onClose]);
 
-  return (
+  // Se monta en <body> para que ningún contenedor con z-index/stacking context
+  // (p. ej. la cabecera móvil sticky) deje el modal por debajo de la navegación.
+  return createPortal(
     <div
       className="overlay"
       role="presentation"
@@ -46,6 +49,7 @@ export default function Modal({ title, badge, onClose, children, footer, classNa
         {children}
         {footer ? <div style={{ display: 'flex', gap: 'var(--gutter-sm)' }}>{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

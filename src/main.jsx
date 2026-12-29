@@ -7,6 +7,7 @@ import './styles/layout.css';
 import './styles/pages.css';
 import App from './App.jsx';
 import { initPwaInstall } from './services/pwaInstall';
+import { initPwaUpdates } from './services/pwaUpdate';
 
 function clearLocalAppData() {
   try {
@@ -145,6 +146,7 @@ class AppErrorBoundary extends Component {
 }
 
 initPwaInstall();
+initPwaUpdates();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

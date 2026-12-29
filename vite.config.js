@@ -11,6 +11,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: null,
       includeAssets: ['logo-mark.png', 'icons/favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {
         id: base,
@@ -50,9 +51,10 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: 'index.html',
-        // Activa el nuevo SW de inmediato: evita que queden estilos viejos (sidebar clara).
+        // Activa el nuevo SW de inmediato y limpia cachés viejas sin tocar localStorage.
         skipWaiting: true,
         clientsClaim: true,
+        cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

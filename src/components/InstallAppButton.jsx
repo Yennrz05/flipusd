@@ -22,10 +22,14 @@ function getInstallSteps() {
   const ua = navigator.userAgent || '';
 
   if (isIOSDevice()) {
+    const otherIOSBrowser = /crios|fxios|edgios|opios/i.test(ua);
     return [
-      'Abre esta página en Safari.',
-      'Toca el botón Compartir en la barra inferior.',
-      'Elige “Añadir a pantalla de inicio” y confirma con “Añadir”.',
+      ...(otherIOSBrowser
+        ? ['Si no ves la opción, abre este enlace en Safari y repite los pasos.']
+        : []),
+      'Toca el botón Compartir (cuadrado con flecha hacia arriba).',
+      'Desliza y elige “Añadir a pantalla de inicio”.',
+      'Confirma con “Añadir”. FlipUSD se abrirá como app a pantalla completa.',
     ];
   }
 
@@ -112,7 +116,9 @@ export default function InstallAppButton({ compact = false }) {
           }
         >
           <p className="install-guide__intro">
-            FlipUSD funciona como app: se abre a pantalla completa y sigue disponible sin conexión.
+            {isIOSDevice()
+              ? 'En iPhone y iPad se instala desde Safari sin pasar por la App Store: se abre a pantalla completa y sigue disponible sin conexión.'
+              : 'FlipUSD funciona como app: se abre a pantalla completa y sigue disponible sin conexión.'}
           </p>
           <ol className="install-guide">
             {getInstallSteps().map((step) => (

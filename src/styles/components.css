@@ -762,7 +762,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--gutter-lg);
-  z-index: 60;
+  z-index: 70;
   animation: fade-in var(--dur-enter) var(--ease-enter);
 }
 
