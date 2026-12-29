@@ -108,6 +108,19 @@ export function fmtDateTime(dateInput) {
   return `${d.getDate()} ${MESES_CORTO[d.getMonth()]} ${d.getFullYear()} · ${fmtTime(d)}`;
 }
 
+/** "29/12/2026 2:00pm" (formato compacto para mensajes de compartir). */
+export function fmtShareDateTime(dateInput = new Date()) {
+  const d = toDate(dateInput) ?? new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  let h = d.getHours();
+  const min = String(d.getMinutes()).padStart(2, '0');
+  const mer = h >= 12 ? 'pm' : 'am';
+  h = h % 12 || 12;
+  return `${dd}/${mm}/${yyyy} ${h}:${min}${mer}`;
+}
+
 /** "hoy, 10:15 a. m." / "ayer, 09:00 a. m." / "12 dic 2026 · 10:15 a. m." */
 export function fmtRelative(dateInput) {
   const d = toDate(dateInput);
