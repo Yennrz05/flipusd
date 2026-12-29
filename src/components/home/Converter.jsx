@@ -47,22 +47,36 @@ export default function Converter({
     [amount, base, ratesWithPropia, multiplier],
   );
 
-  // BCV primero, Bs al final.
-  const bases = ['BCV', 'EUR', 'USDT', 'BS'].concat(hasPropia ? ['PROPIA'] : []);
+  // BCV, Bs, USDT y Eur siempre al final (la personalizada va antes de Eur).
+  const bases = ['BCV', 'BS', 'USDT'].concat(hasPropia ? ['PROPIA'] : []).concat(['EUR']);
   const baseLabels = {
     BS: 'Bs',
     BCV: 'BCV',
-    EUR: 'EUR',
+    EUR: 'Eur',
     USDT: 'USDT',
     PROPIA: customRate?.name || 'Personalizada',
   };
 
-  const visibleRows = ['BS', 'BCV', 'EUR', 'USDT', 'PROPIA'].filter(
+  const visibleRows = ['BCV', 'BS', 'USDT', 'PROPIA', 'EUR'].filter(
     (k) => k !== base && (k !== 'PROPIA' || hasPropia || base === 'PROPIA'),
   );
 
+  const prevDateLabel = prevRates?.date ? fmtShortDate(prevRates.date) : '';
+  const prevRateFor = (key) => {
+    if (!prevRates) return null;
+    const field = key === 'BCV' ? 'bcv' : key === 'EUR' ? 'eur' : key === 'USDT' ? 'usdt' : null;
+    if (!field) return null;
+    const raw = prevRates[field];
+    if (raw == null || raw === '') return null;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : null;
+  };
+  const prevLabel = (value) =>
+    `Día anterior${prevDateLabel ? ` · ${prevDateLabel}` : ''}: ${fmtNum(value)} Bs`;
+
   const info = CURRENCY_INFO[base];
   const labelMonto = base === 'BS' ? 'Monto en Bs' : `Monto en ${info.label}`;
+  const basePrevRate = prevRateFor(base);
 
   const toggleIva = () => {
     setIva((v) => {
@@ -107,14 +121,14 @@ export default function Converter({
       text: `Tasa BCV: ${fmtNum(previewRates.bcv)} Bs`,
     },
     {
-      id: 'rate-eur',
-      label: 'Tasa Euro BCV',
-      text: `Tasa Euro BCV: ${fmtNum(previewRates.eur)} Bs`,
-    },
-    {
       id: 'rate-usdt',
       label: 'Tasa USDT',
       text: `Tasa USDT: ${fmtNum(previewRates.usdt)} Bs`,
+    },
+    {
+      id: 'rate-eur',
+      label: 'Tasa Euro BCV',
+      text: `Tasa Euro BCV: ${fmtNum(previewRates.eur)} Bs`,
     },
     ...(hasPropia
       ? [
@@ -186,29 +200,6 @@ export default function Converter({
 
       <BcvNextToggle />
 
-      {prevRates ? (
-        <div className="prev-rates" aria-label="Tasas del día anterior">
-          <span className="prev-rates__title">
-            <Icon name="history" size={14} />
-            Día anterior{prevRates.date ? ` · ${fmtShortDate(prevRates.date)}` : ''}
-          </span>
-          <div className="prev-rates__list num">
-            <span className="prev-rates__item prev-rates__item--bcv">
-              <span className="dot dot--xs dot--bcv" />
-              BCV {fmtNum(prevRates.bcv)} Bs
-            </span>
-            <span className="prev-rates__item prev-rates__item--euro">
-              <span className="dot dot--xs dot--euro" />
-              Euro {fmtNum(prevRates.eur)} Bs
-            </span>
-            <span className="prev-rates__item prev-rates__item--usdt">
-              <span className="dot dot--xs dot--usdt" />
-              USDT {fmtNum(prevRates.usdt)} Bs
-            </span>
-          </div>
-        </div>
-      ) : null}
-
       <div className="pill-tabs" role="tablist" aria-label="Seleccionar moneda base">
         {bases.map((key) => (
           <button
@@ -233,11 +224,13 @@ export default function Converter({
           unit={info.symbol}
           aria-label={labelMonto}
         />
+        {basePrevRate != null ? <span className="field__prev num">{prevLabel(basePrevRate)}</span> : null}
       </label>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gutter-md)' }} aria-live="polite">
         {visibleRows.map((key) => {
           const row = CURRENCY_INFO[key];
+          const prevRate = prevRateFor(key);
           return (
             <article key={key} className="eq-row">
               <span className={`coin coin--${row.coin}`} aria-hidden="true">
@@ -265,6 +258,7 @@ export default function Converter({
                   {iva ? <span className="tax-badge">+ IVA 16%</span> : null}
                   {igtf ? <span className="tax-badge">+ IGTF 3%</span> : null}
                 </div>
+                {prevRate != null ? <span className="eq-row__prev num">{prevLabel(prevRate)}</span> : null}
               </div>
               <button
                 type="button"

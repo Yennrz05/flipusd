@@ -784,48 +784,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Tasas del día anterior (Inicio) */
-.prev-rates {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gutter-xs) var(--gutter-md);
-  padding: var(--gutter-sm) var(--gutter-md);
-  border-radius: var(--radius-lg);
-  background: var(--surface-inset);
-  border: 1px solid var(--border-soft);
-}
-
-.prev-rates__title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  color: var(--text-muted);
-}
-
-.prev-rates__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px var(--gutter-md);
-}
-
-.prev-rates__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 /* Gráfica SVG */
 .chart-wrap {
   background: var(--surface-inset);
@@ -1044,7 +1002,7 @@
 }
 
 .chart-legend__item--bcv {
-  color: var(--primary);
+  color: var(--bcv-dot);
 }
 .chart-legend__item--euro {
   color: var(--euro-dot);

@@ -95,7 +95,7 @@ export default function ListsPage({ showToast }) {
   const editBudget = async () => {
     const v = await dialog.prompt({
       title: 'Tope de gasto',
-      label: 'Tope en USD',
+      label: 'Tope en $',
       defaultValue: String(budget || 80),
       inputMode: 'decimal',
       confirmLabel: 'Guardar',
@@ -300,7 +300,7 @@ export default function ListsPage({ showToast }) {
                       <span>{customRate?.name || 'Personalizada'}</span>
                     </span>
                   ) : r === 'BCV' ? (
-                    'USD $'
+                    '$'
                   ) : r === 'BS' ? (
                     'Bs'
                   ) : (
@@ -321,7 +321,7 @@ export default function ListsPage({ showToast }) {
                 <h2 className="t-title">Tope de gasto</h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--gutter-sm)' }}>
                   <span className="t-label num">
-                    {fmtNum(spentUsd)} / {budget ? fmtNum(budget) : '—'} USD
+                    {fmtNum(spentUsd)} / {budget ? fmtNum(budget) : '—'} $
                   </span>
                   <button
                     type="button"
@@ -339,7 +339,7 @@ export default function ListsPage({ showToast }) {
               <div className="budget-row__bottom">
                 <span className="budget-row__pct num">{Math.round(pct)}% del tope utilizado</span>
                 <span className="num">
-                  {budget ? `Disponible: ${fmtNum(Math.max(0, remaining))} USD` : 'Sin tope definido'}
+                  {budget ? `Disponible: ${fmtNum(Math.max(0, remaining))} $` : 'Sin tope definido'}
                 </span>
               </div>
             </div>
@@ -499,7 +499,7 @@ export default function ListsPage({ showToast }) {
       <div className="cart-bar">
         <div className="cart-bar__text">
           <span>
-            Seleccionados: <strong className="num">{fmtNum(fromBs(totals.cartBs, 'BCV', ratesAll))} USD</strong>
+            Seleccionados: <strong className="num">{fmtNum(fromBs(totals.cartBs, 'BCV', ratesAll))} $</strong>
           </span>
           <span className="num">
             Total: {fmtNum(totals.totalBs)} Bs · {fmtNum(totals.totalUsdt)} USDT

@@ -32,10 +32,10 @@ export function TopBar() {
       <div className="updated-chip">
         <span
           className="dot dot--xs"
-          style={{ background: isStale ? 'var(--euro-dot)' : isOnline ? 'var(--success-dot)' : 'var(--error)' }}
+          style={{ background: isStale ? 'var(--warning-dot)' : isOnline ? 'var(--success-dot)' : 'var(--error)' }}
         />
         <span>Actualizado {fmtDateTime(rates.updatedAt)}</span>
-        {isStale ? <span className="chip chip--tint-euro" style={{ padding: '1px 8px' }}>respaldo</span> : null}
+        {isStale ? <span className="chip chip--warning" style={{ padding: '1px 8px' }}>respaldo</span> : null}
       </div>
       <button
         type="button"
@@ -74,7 +74,7 @@ export function MobileHeader() {
           <div className="brand__tag num">
             <span
               className="dot dot--xs"
-              style={{ background: isStale ? 'var(--euro-dot)' : 'var(--success-dot)' }}
+              style={{ background: isStale ? 'var(--warning-dot)' : 'var(--success-dot)' }}
             />
             <span className="tag-word">Actualizado </span>
             {fmtDateTime(rates.updatedAt)}

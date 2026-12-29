@@ -12,8 +12,8 @@ export const CURRENCIES = ['BS', 'BCV', 'EUR', 'USDT', 'PROPIA'];
 
 export const CURRENCY_INFO = {
   BS: { key: 'BS', label: 'Bs', short: 'Bs', unit: 'Bs', symbol: 'Bs', tag: 'Bs', dot: 'propia', coin: 'bs' },
-  BCV: { key: 'BCV', label: 'BCV', short: 'BCV', unit: 'USD', symbol: '$', tag: 'BCV', dot: 'bcv', coin: 'bcv' },
-  EUR: { key: 'EUR', label: 'EUR', short: 'EUR', unit: 'EUR', symbol: '€', tag: 'EUR', dot: 'euro', coin: 'euro' },
+  BCV: { key: 'BCV', label: 'BCV', short: 'BCV', unit: '$', symbol: '$', tag: 'BCV', dot: 'bcv', coin: 'bcv' },
+  EUR: { key: 'EUR', label: 'Eur', short: 'Eur', unit: 'EUR', symbol: '€', tag: 'EUR', dot: 'euro', coin: 'euro' },
   USDT: { key: 'USDT', label: 'USDT', short: 'USDT', unit: 'USDT', symbol: 'USDT', tag: 'USDT', dot: 'usdt', coin: 'usdt' },
   PROPIA: { key: 'PROPIA', label: 'Personalizada', short: 'Personalizada', unit: 'PERS', symbol: 'PERS', tag: 'PERS', dot: 'propia', coin: 'propia' },
 };

@@ -54,7 +54,7 @@ function Shell() {
     <div className="app-shell">
       <Sidebar current={page} onNavigate={navigate} />
 
-      <div className={`main-area${page === 'tasas' ? ' main-area--fill' : ''}`}>
+      <div className={`main-area${page === 'tasas' ? ' main-area--fill' : ''}${page === 'inicio' ? ' main-area--home' : ''}`}>
         <div className="mobile-top">
           <MobileHeader />
         </div>

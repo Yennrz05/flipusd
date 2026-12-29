@@ -32,24 +32,34 @@
   --outline-variant: #e5e0f3;
   --border-soft: rgba(229, 224, 243, 0.8);
 
-  /* Semáforos de tasa */
-  --bcv-bg: #e3f3ff;
-  --bcv-ink: #004c69;
-  --bcv-dot: #009bd1;
-  --euro-bg: #ffeede;
-  --euro-ink: #653e00;
-  --euro-dot: #ca8100;
-  --usdt-bg: #beffdb;
-  --usdt-ink: #005236;
-  --usdt-dot: #00a572;
+  /* Semáforos de tasa: BCV rojo, Bs morado, USDT amarillo, Eur azul */
+  --bcv-bg: #ffe8e8;
+  --bcv-ink: #7f1d1d;
+  --bcv-dot: #d92d20;
+  --euro-bg: #e3f3ff;
+  --euro-ink: #004c69;
+  --euro-dot: #009bd1;
+  --usdt-bg: #fff3c4;
+  --usdt-ink: #6b4b00;
+  --usdt-dot: #d9a100;
   --propia-bg: #f6edff;
   --propia-ink: #23005c;
   --propia-dot: #8b5cf6;
 
   /* Estados */
+  --success-bg: #beffdb;
+  --success-ink: #005236;
   --success-dot: #00a572;
+  --warning-bg: #fff3c4;
+  --warning-ink: #6b4b00;
+  --warning-dot: #d9a100;
+  --error-bg: #ffe1e1;
+  --error-ink: #8a1111;
   --error: #ba1a1a;
   --on-error: #ffffff;
+  --wa-bg: #beffdb;
+  --wa-ink: #005236;
+  --wa-dot: #00a572;
 
   /* Sombras */
   --shadow-sm: 0 1px 2px rgba(31, 29, 43, 0.05);
@@ -113,22 +123,32 @@
   --outline-variant: #35324a;
   --border-soft: rgba(53, 50, 74, 0.9);
 
-  --bcv-bg: #123448;
-  --bcv-ink: #9bdcf7;
-  --bcv-dot: #33b6e8;
-  --euro-bg: #3a2c12;
-  --euro-ink: #f0c27a;
-  --euro-dot: #e5a238;
-  --usdt-bg: #0f3a2a;
-  --usdt-ink: #7fe3b6;
-  --usdt-dot: #2ecf9b;
+  --bcv-bg: #4a1c1c;
+  --bcv-ink: #ffb4ab;
+  --bcv-dot: #ff6b6b;
+  --euro-bg: #123448;
+  --euro-ink: #9bdcf7;
+  --euro-dot: #33b6e8;
+  --usdt-bg: #3a2f12;
+  --usdt-ink: #f5d77a;
+  --usdt-dot: #e8bd45;
   --propia-bg: #2e2745;
   --propia-ink: #ede4ff;
   --propia-dot: #a78bfa;
 
+  --success-bg: #0f3a2a;
+  --success-ink: #7fe3b6;
   --success-dot: #2ecf9b;
+  --warning-bg: #3a2f12;
+  --warning-ink: #f5d77a;
+  --warning-dot: #e8bd45;
+  --error-bg: #4a1c1c;
+  --error-ink: #ffb4ab;
   --error: #ffb4ab;
   --on-error: #690005;
+  --wa-bg: #0f3a2a;
+  --wa-ink: #7fe3b6;
+  --wa-dot: #2ecf9b;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-pill: 0 4px 14px -4px rgba(0, 0, 0, 0.3);

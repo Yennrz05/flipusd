@@ -98,8 +98,8 @@
 }
 
 .btn--whatsapp {
-  background: linear-gradient(135deg, var(--usdt-bg), color-mix(in srgb, var(--usdt-dot) 22%, var(--usdt-bg)));
-  color: var(--usdt-ink);
+  background: linear-gradient(135deg, var(--wa-bg), color-mix(in srgb, var(--wa-dot) 22%, var(--wa-bg)));
+  color: var(--wa-ink);
   border: 1px solid transparent;
   box-shadow: var(--shadow-pill);
   transition:
@@ -244,6 +244,21 @@
 .chip--tint-propia {
   background: var(--propia-bg);
   color: var(--propia-ink);
+  border-color: transparent;
+}
+.chip--up {
+  background: var(--success-bg);
+  color: var(--success-ink);
+  border-color: transparent;
+}
+.chip--down {
+  background: var(--error-bg);
+  color: var(--error-ink);
+  border-color: transparent;
+}
+.chip--warning {
+  background: var(--warning-bg);
+  color: var(--warning-ink);
   border-color: transparent;
 }
 
@@ -414,6 +429,14 @@
   letter-spacing: 0.2px;
   font-weight: 500;
   color: var(--text-muted);
+}
+
+.field__prev {
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .input {
@@ -876,6 +899,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.eq-row__prev {
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* + IVA / + IGTF junto al monto para que se note cuando están activos */
 .tax-badge {
   display: inline-flex;
@@ -912,8 +943,8 @@
 }
 
 .copy-btn.is-copied {
-  background: var(--usdt-bg);
-  color: var(--usdt-ink);
+  background: var(--success-bg);
+  color: var(--success-ink);
   border-color: transparent;
 }
 
@@ -1214,8 +1245,8 @@
   display: flex;
   align-items: center;
   gap: var(--gutter-md);
-  background: var(--euro-bg);
-  color: var(--euro-ink);
+  background: var(--warning-bg);
+  color: var(--warning-ink);
   border-radius: var(--radius-lg);
   padding: var(--gutter-md) var(--gutter-lg);
   font-size: 13px;

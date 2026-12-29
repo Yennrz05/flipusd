@@ -43,7 +43,7 @@ export function ActiveListCard({ onOpenLists }) {
         {top3.map((it) => (
           <div key={it.id} className="list-mini__row">
             <span className="list-mini__name">{it.name}</span>
-            <span className="list-mini__value num">{fmtNum(fromBs(itemBs(it), 'BCV', ratesAll))} USD</span>
+            <span className="list-mini__value num">{fmtNum(fromBs(itemBs(it), 'BCV', ratesAll))} $</span>
           </div>
         ))}
 

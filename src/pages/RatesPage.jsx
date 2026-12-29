@@ -90,7 +90,7 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
     () => [
       { key: 'usdt', label: 'USDT', color: 'var(--usdt-dot)', values: points.map((p) => p.usdt) },
       { key: 'euro', label: 'Euro BCV', color: 'var(--euro-dot)', values: points.map((p) => p.eur) },
-      { key: 'bcv', label: 'BCV', color: 'var(--primary)', values: points.map((p) => p.bcv) },
+      { key: 'bcv', label: 'BCV', color: 'var(--bcv-dot)', values: points.map((p) => p.bcv) },
     ],
     [points],
   );
@@ -143,7 +143,7 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
               BCV
               {showNextBcvCard ? <span className="rate-summary__tag">Próxima</span> : null}
             </div>
-            <span className={`chip ${prevVar(shownBcv, prevCardBcv) >= 0 ? 'chip--tint-bcv' : 'chip--tint-euro'} num`}>
+            <span className={`chip ${prevVar(shownBcv, prevCardBcv) >= 0 ? 'chip--up' : 'chip--down'} num`}>
               {fmtPct(prevVar(shownBcv, prevCardBcv))}
             </span>
           </div>
@@ -164,7 +164,7 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
               Euro BCV
               {showNextEurCard ? <span className="rate-summary__tag">Próxima</span> : null}
             </div>
-            <span className={`chip ${prevVar(shownEur, prevCardEur) >= 0 ? 'chip--tint-euro' : 'chip--tint-bcv'} num`}>
+            <span className={`chip ${prevVar(shownEur, prevCardEur) >= 0 ? 'chip--up' : 'chip--down'} num`}>
               {fmtPct(prevVar(shownEur, prevCardEur))}
             </span>
           </div>
@@ -183,7 +183,7 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
               <span className="dot dot--usdt" />
               USDT
             </div>
-            <span className={`chip ${prevVar(rates.usdt, points[points.length - 2]?.usdt) >= 0 ? 'chip--tint-usdt' : 'chip--tint-euro'} num`}>
+            <span className={`chip ${prevVar(rates.usdt, points[points.length - 2]?.usdt) >= 0 ? 'chip--up' : 'chip--down'} num`}>
               {fmtPct(prevVar(rates.usdt, points[points.length - 2]?.usdt))}
             </span>
           </div>
