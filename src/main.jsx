@@ -6,6 +6,7 @@ import './styles/components.css';
 import './styles/layout.css';
 import './styles/pages.css';
 import App from './App.jsx';
+import { initAnalytics } from './services/analytics';
 import { initPwaInstall } from './services/pwaInstall';
 import { initPwaUpdates } from './services/pwaUpdate';
 
@@ -145,6 +146,7 @@ class AppErrorBoundary extends Component {
   }
 }
 
+initAnalytics();
 initPwaInstall();
 initPwaUpdates();
 

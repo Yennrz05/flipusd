@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -5,13 +7,60 @@ import { VitePWA } from 'vite-plugin-pwa';
 // En local y en dominios raíz es "/"; en GitHub Pages (proyecto) se compila con BASE_PATH=/flipusd/.
 const base = (process.env.BASE_PATH || '/').replace(/\/?$/, '/');
 
+const SW_RELOAD_SNIPPET = `
+// Fuerza a las pestañas/apps antiguas a recargar cuando el SW nuevo se activa.
+const __flipusdHadPrecache = (typeof caches !== 'undefined' ? caches.keys() : Promise.resolve([]))
+  .then((keys) => keys.some((key) => key.startsWith('workbox-precache')))
+  .catch(() => false);
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    try {
+      if (!(await __flipusdHadPrecache)) return;
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      await Promise.all(clients.map((client) => {
+        try {
+          return typeof client.navigate === 'function'
+            ? client.navigate(client.url).catch(() => {})
+            : Promise.resolve();
+        } catch {
+          return Promise.resolve();
+        }
+      }));
+    } catch {
+      /* noop */
+    }
+  })());
+});
+`;
+
+/** Inyecta en sw.js la recarga automática de clientes antiguos al actualizarse. */
+function pwaReloadClientsPlugin() {
+  return {
+    name: 'flipusd-pwa-reload-clients',
+    apply: 'build',
+    closeBundle: {
+      order: 'post',
+      sequential: true,
+      handler() {
+        const swPath = resolve(process.cwd(), 'dist', 'sw.js');
+        if (!existsSync(swPath)) return;
+        const sw = readFileSync(swPath, 'utf8');
+        if (sw.includes('__flipusdHadPrecache')) return;
+        writeFileSync(swPath, sw + SW_RELOAD_SNIPPET);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base,
   plugins: [
     react(),
+    pwaReloadClientsPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
+      integration: { closeBundleOrder: 'pre' },
       includeAssets: ['logo-mark.png', 'icons/favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {
         id: base,
