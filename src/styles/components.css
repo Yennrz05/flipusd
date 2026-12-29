@@ -439,6 +439,88 @@
   font-variant-numeric: tabular-nums;
 }
 
+.field__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-sm);
+  min-height: 24px;
+}
+
+.field__top .field__label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Atajos de monto: viven en la fila del label para no mover el layout al cambiar de moneda. */
+.amount-quick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-left: auto;
+  padding: 1px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.amount-quick::-webkit-scrollbar {
+  display: none;
+}
+
+.amount-quick__btn {
+  flex-shrink: 0;
+  min-width: 30px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-inset);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--dur-state) var(--ease-state),
+    border-color var(--dur-state) var(--ease-state),
+    color var(--dur-state) var(--ease-state);
+}
+
+.amount-quick__btn:not(.is-active):hover {
+  background: var(--surface-hover);
+  border-color: var(--lilac);
+  color: var(--text);
+}
+
+.amount-quick__btn:focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 1px;
+}
+
+.amount-quick__btn.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 420px) {
+  .field__top {
+    gap: 6px;
+  }
+
+  .amount-quick {
+    gap: 3px;
+  }
+
+  .amount-quick__btn {
+    min-width: 26px;
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+}
+
 .input {
   width: 100%;
   background: var(--surface-inset);

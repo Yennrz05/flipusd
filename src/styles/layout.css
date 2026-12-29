@@ -280,7 +280,7 @@
 
   .main-area--home .page-grid > .col-7 > .card {
     padding: 14px 18px;
-    gap: var(--gutter-md);
+    gap: 10px;
   }
 
   .main-area--home .pill-tabs {

@@ -12,14 +12,23 @@ function isIncluded(item, selected) {
 /**
  * Compone el mensaje con los bloques incluidos.
  * Los bloques `locked` siempre se incluyen; los que tienen `gapBefore`
- * añaden una línea en blanco antes si ya hay contenido.
+ * añaden una línea en blanco antes si ya hay contenido. Los bloques con
+ * `section` se agrupan bajo su `sectionTitle`, separados por una línea en blanco.
  */
 function composeMessage(items, selected) {
   const parts = [];
+  let currentSection = null;
   items.forEach((item) => {
     if (!isIncluded(item, selected)) return;
-    if (item.gapBefore && parts.length > 0) parts.push('');
+    const section = item.section || null;
+    if (section && section !== currentSection) {
+      if (parts.length > 0 && parts[parts.length - 1] !== '') parts.push('');
+      if (item.sectionTitle) parts.push(item.sectionTitle);
+    } else if (item.gapBefore && parts.length > 0 && parts[parts.length - 1] !== '') {
+      parts.push('');
+    }
     parts.push(item.text);
+    currentSection = section;
   });
   return parts.join('\n');
 }

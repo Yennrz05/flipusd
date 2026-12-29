@@ -12,6 +12,8 @@ function parseAmount(str) {
   return Number.isFinite(n) ? n : 0;
 }
 
+const QUICK_AMOUNTS = [5, 10, 15, 20, 50, 100];
+
 export default function Converter({
   onOpenCalc,
   onOpenSplit,
@@ -77,6 +79,7 @@ export default function Converter({
   const info = CURRENCY_INFO[base];
   const labelMonto = base === 'BS' ? 'Monto en Bs' : `Monto en ${info.label}`;
   const basePrevRate = prevRateFor(base);
+  const showQuickAmounts = ['BCV', 'EUR', 'USDT'].includes(base);
 
   const toggleIva = () => {
     setIva((v) => {
@@ -109,40 +112,27 @@ export default function Converter({
 
   /**
    * Bloques seleccionables para el editor de mensaje de WhatsApp.
-   * Por defecto solo va la tasa BCV (siempre); el resto se puede agregar y
-   * ShareModal recuerda la selección del usuario en este dispositivo.
+   * Por defecto van: monto convertido, equivalente en Bs y tasa BCV (esta última
+   * preseleccionada pero desmarcable). El resto se puede agregar y ShareModal
+   * recuerda la selección del usuario en este dispositivo.
    */
+  const amountShareText =
+    base === 'BCV'
+      ? `Monto: ${fmtNum(amount)} $ (BCV)`
+      : base === 'BS'
+        ? `Monto: ${fmtNum(amount)} Bs`
+        : base === 'PROPIA'
+          ? `Monto: ${fmtNum(amount)} PERS (${customRate?.name || 'Personalizada'})`
+          : `Monto: ${fmtNum(amount)} ${info.unit}`;
+
   const shareItems = [
     { id: 'title', label: 'Encabezado', locked: true, hidden: true, text: '*FlipUSD · Conversión*' },
     {
-      id: 'rate-bcv',
-      label: 'Tasa BCV',
-      locked: true,
-      text: `Tasa BCV: ${fmtNum(previewRates.bcv)} Bs`,
-    },
-    {
-      id: 'rate-usdt',
-      label: 'Tasa USDT',
-      text: `Tasa USDT: ${fmtNum(previewRates.usdt)} Bs`,
-    },
-    {
-      id: 'rate-eur',
-      label: 'Tasa Euro BCV',
-      text: `Tasa Euro BCV: ${fmtNum(previewRates.eur)} Bs`,
-    },
-    ...(hasPropia
-      ? [
-          {
-            id: 'rate-propia',
-            label: `Tasa ${customRate?.name || 'Personalizada'}`,
-            text: `Tasa ${customRate?.name || 'Personalizada'}: ${fmtNum(customRate.value)} Bs`,
-          },
-        ]
-      : []),
-    {
       id: 'amount',
       label: 'Monto convertido',
-      text: `Monto: ${fmtNum(amount)} ${info.unit} (${info.label})`,
+      defaultSelected: true,
+      gapBefore: true,
+      text: amountShareText,
     },
     ...(iva || igtf
       ? [
@@ -153,16 +143,52 @@ export default function Converter({
           },
         ]
       : []),
-    ...visibleRows.map((key, index) => {
+    ...visibleRows.map((key) => {
       const row = CURRENCY_INFO[key];
       const label = key === 'PROPIA' ? customRate?.name || 'Personalizada' : row.label;
+      const lineLabel = key === 'BS' ? 'En Bs' : key === 'BCV' ? 'En BCV' : label;
       return {
         id: `row-${key}`,
         label: `Equivalente en ${label}`,
-        gapBefore: index === 0,
-        text: `• ${label}: ${fmtNum(eqs[key])} ${row.unit}`,
+        defaultSelected: key === 'BS' || (base === 'BS' && key === 'BCV'),
+        section: 'equivalences',
+        sectionTitle: '*Equivalencias*',
+        text: `• ${lineLabel}: ${fmtNum(eqs[key])} ${row.unit}`,
       };
     }),
+    {
+      id: 'rate-bcv',
+      label: 'Tasa BCV',
+      defaultSelected: true,
+      section: 'rates',
+      sectionTitle: '*Tasas*',
+      text: `• Tasa BCV: ${fmtNum(previewRates.bcv)} Bs`,
+    },
+    {
+      id: 'rate-usdt',
+      label: 'Tasa USDT',
+      section: 'rates',
+      sectionTitle: '*Tasas*',
+      text: `• Tasa USDT: ${fmtNum(previewRates.usdt)} Bs`,
+    },
+    ...(hasPropia
+      ? [
+          {
+            id: 'rate-propia',
+            label: `Tasa ${customRate?.name || 'Personalizada'}`,
+            section: 'rates',
+            sectionTitle: '*Tasas*',
+            text: `• Tasa ${customRate?.name || 'Personalizada'}: ${fmtNum(customRate.value)} Bs`,
+          },
+        ]
+      : []),
+    {
+      id: 'rate-eur',
+      label: 'Tasa Euro BCV',
+      section: 'rates',
+      sectionTitle: '*Tasas*',
+      text: `• Tasa Euro BCV: ${fmtNum(previewRates.eur)} Bs`,
+    },
   ];
 
   /** Abre el editor para elegir y editar el resumen antes de enviarlo por WhatsApp. */
@@ -215,8 +241,26 @@ export default function Converter({
         ))}
       </div>
 
-      <label className="field">
-        <span className="field__label">{labelMonto}</span>
+      <div className="field">
+        <div className="field__top">
+          <span className="field__label">{labelMonto}</span>
+          {showQuickAmounts ? (
+            <span className="amount-quick" role="group" aria-label="Montos rápidos">
+              {QUICK_AMOUNTS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`amount-quick__btn num${amount === value ? ' is-active' : ''}`}
+                  onClick={() => setAmount(value)}
+                  aria-label={`Usar monto ${value}`}
+                  aria-pressed={amount === value}
+                >
+                  {value}
+                </button>
+              ))}
+            </span>
+          ) : null}
+        </div>
         <NumInput
           className="amount-big"
           value={amount}
@@ -225,7 +269,7 @@ export default function Converter({
           aria-label={labelMonto}
         />
         {basePrevRate != null ? <span className="field__prev num">{prevLabel(basePrevRate)}</span> : null}
-      </label>
+      </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gutter-md)' }} aria-live="polite">
         {visibleRows.map((key) => {
@@ -332,7 +376,7 @@ export default function Converter({
     {shareOpen ? (
       <ShareModal
         title="Compartir conversión"
-        prefsKey="converter"
+        prefsKey="converter-v2"
         items={shareItems}
         onClose={() => setShareOpen(false)}
       />
