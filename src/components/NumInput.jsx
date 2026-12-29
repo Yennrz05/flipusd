@@ -202,22 +202,22 @@ export default function NumInput({
       if (decimals <= 0) return;
       const el = inputRef.current;
       const current = rawRef.current;
-      const start = pristineRef.current ? 0 : (el?.selectionStart ?? current.length);
-      const end = pristineRef.current ? current.length : (el?.selectionEnd ?? current.length);
-      pristineRef.current = false;
-      if (start !== end) {
-        commitCandidate(current.slice(0, start) + ',' + current.slice(end), start + 1);
-        return;
-      }
       const commaIdx = current.indexOf(',');
+      const wasPristine = pristineRef.current;
+      pristineRef.current = false;
       if (commaIdx === -1) {
         commitCandidate(`${current},`, current.length + 1);
         return;
       }
-      // La coma ya existe: solo mueve el cursor al inicio de los decimales.
-      if (start <= commaIdx && el) {
-        caretRef.current = null;
-        el.setSelectionRange(commaIdx + 1, commaIdx + 1);
+      // La coma ya existe: conserva el texto (incluidos los 00) y, si había
+      // selección o el cursor estaba antes de la coma, lo lleva a los decimales.
+      if (el) {
+        const start = wasPristine ? 0 : (el.selectionStart ?? current.length);
+        const end = wasPristine ? current.length : (el.selectionEnd ?? current.length);
+        if (start !== end || start <= commaIdx) {
+          caretRef.current = null;
+          el.setSelectionRange(commaIdx + 1, commaIdx + 1);
+        }
       }
       return;
     }
@@ -290,6 +290,25 @@ export default function NumInput({
   const onInput = (e) => {
     const native = e.nativeEvent;
     const rawTarget = e.target.value;
+    const typedData = typeof native?.data === 'string' ? native.data : '';
+    const current = rawRef.current;
+    if (decimals > 0 && (typedData === ',' || typedData === '.') && current.includes(',')) {
+      // La coma/el punto no deben reemplazar la selección ni borrar los 00.
+      const el = inputRef.current;
+      const commaIdx = current.indexOf(',');
+      const wasPristine = pristineRef.current;
+      const start = wasPristine ? 0 : (el?.selectionStart ?? current.length);
+      const end = wasPristine ? current.length : (el?.selectionEnd ?? current.length);
+      pristineRef.current = false;
+      if (el) {
+        if (el.value !== current) el.value = current;
+        if (start !== end || start <= commaIdx) {
+          el.setSelectionRange(commaIdx + 1, commaIdx + 1);
+        }
+      }
+      caretRef.current = null;
+      return;
+    }
     const firstInput =
       pristineRef.current &&
       native?.inputType === 'insertText' &&
