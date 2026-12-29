@@ -472,7 +472,6 @@ export function TrendCard({ points, onOpenRates, loading = false }) {
   }, [points]);
 
   const last = points?.[points.length - 1];
-  const prev = points?.[points.length - 2];
 
   return (
     <section className="card card--elevated" aria-label="Tendencia últimos 7 días">
@@ -516,29 +515,6 @@ export function TrendCard({ points, onOpenRates, loading = false }) {
           USDT: {last ? fmtNum(last.usdt) : '—'}
         </span>
       </div>
-
-      {prev ? (
-        <div className="prev-rates" aria-label="Tasas del día anterior">
-          <span className="prev-rates__title">
-            <Icon name="history" size={14} />
-            Día anterior
-          </span>
-          <div className="prev-rates__list num">
-            <span className="prev-rates__item prev-rates__item--bcv">
-              <span className="dot dot--xs dot--bcv" />
-              BCV {fmtNum(prev.bcv)} Bs
-            </span>
-            <span className="prev-rates__item prev-rates__item--euro">
-              <span className="dot dot--xs dot--euro" />
-              Euro {fmtNum(prev.eur)} Bs
-            </span>
-            <span className="prev-rates__item prev-rates__item--usdt">
-              <span className="dot dot--xs dot--usdt" />
-              USDT {fmtNum(prev.usdt)} Bs
-            </span>
-          </div>
-        </div>
-      ) : null}
 
       <button type="button" className="btn btn--accent-block" onClick={onOpenRates}>
         <Icon name="chart" size={16} />

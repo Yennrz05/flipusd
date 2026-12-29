@@ -1,5 +1,5 @@
-/* =========================================================
-   FlipUSD — Layout: shell, sidebar, bottom nav, cabeceras
+﻿/* =========================================================
+   FlipUSD â€” Layout: shell, sidebar, bottom nav, cabeceras
    ========================================================= */
 
 .app-shell {
@@ -24,7 +24,7 @@
   height: 100vh;
 }
 
-/* Regla explícita: la barra lateral NUNCA queda clara en modo oscuro. */
+/* Regla explÃ­cita: la barra lateral NUNCA queda clara en modo oscuro. */
 [data-theme='dark'] .sidebar {
   background-color: #1c1a26 !important;
   background-image: linear-gradient(180deg, #1c1a26 0%, #17161f 100%) !important;
@@ -223,7 +223,7 @@
   outline-offset: 2px;
 }
 
-/* ---------------- Área principal ---------------- */
+/* ---------------- Ãrea principal ---------------- */
 .main-area {
   flex: 1;
   min-width: 0;
@@ -234,8 +234,8 @@
   width: 100%;
 }
 
-/* Página de Tasas en escritorio: ocupa la ventana y cada caja hace su propio scroll. */
-@media (min-width: 861px) {
+/* PÃ¡gina de Tasas en escritorio con altura suficiente: ocupa la ventana y cada caja hace su propio scroll. */
+@media (min-width: 1024px) and (min-height: 768px) {
   .main-area--fill {
     height: 100vh;
     overflow: hidden;
@@ -252,11 +252,12 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--gutter-xl);
+    gap: var(--gutter-lg);
   }
 
   .main-area--fill .rates-page > .rates-head,
-  .main-area--fill .rates-page > .summary-cards {
+  .main-area--fill .rates-page > .summary-cards,
+  .main-area--fill .rates-page > .bcv-next {
     flex: 0 0 auto;
   }
 
@@ -280,11 +281,20 @@
     scrollbar-color: var(--outline-variant) transparent;
   }
 
-  /* Gráfica y calendario comparten la misma altura de fila */
+  /* GrÃ¡fica y calendario comparten la misma altura de fila */
   .main-area--fill .rates-page .col-5 .card {
     flex: 1;
     display: flex;
     flex-direction: column;
+  }
+
+  .main-area--fill .rates-page .col-5 .card--calendar {
+    padding: var(--gutter-lg);
+    gap: var(--gutter-md);
+  }
+
+  .main-area--fill .rates-page .col-5 .card--calendar .cal-grid {
+    max-width: 264px;
   }
 
   .main-area--fill .rates-page .col-5 .cal-grid {
@@ -316,7 +326,85 @@
   }
 }
 
-/* ---------------- Cabecera de tasas (web) — fija fuera del scroll ---------------- */
+/* Pantallas de escritorio bajas: calendario compacto (con o sin modo de altura completa) */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .main-area .rates-page .col-5 .card--calendar {
+    padding: 10px var(--gutter-md);
+    gap: 6px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .cal-grid {
+    max-width: 220px;
+    gap: 3px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .cal-dow {
+    font-size: 10px;
+    line-height: 12px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .cal-day {
+    font-size: 12px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .cal-legend {
+    font-size: 10px;
+    line-height: 12px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .day-detail {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .day-detail__head {
+    font-size: 11.5px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .day-detail__rates {
+    gap: 4px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .day-rate {
+    padding: 4px 6px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .day-rate__name {
+    font-size: 9.5px;
+    line-height: 12px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .day-rate__value {
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .main-area .rates-page .col-5 .card--calendar .day-detail__vs {
+    display: none;
+  }
+}
+
+/* Dentro del modo de altura completa tambiÃ©n ajustamos la grÃ¡fica y el calendario al alto disponible */
+@media (min-width: 1024px) and (min-height: 768px) and (max-height: 820px) {
+  .main-area--fill .rates-page .col-5 .card--calendar .cal-grid {
+    max-width: 188px;
+  }
+
+  .main-area--fill .rates-page .col-7 .card:first-child {
+    padding: var(--gutter-lg);
+    gap: var(--gutter-md);
+  }
+
+  .main-area--fill .rates-page .chart-wrap {
+    min-height: 140px;
+  }
+
+  .main-area--fill .rates-page .chart-root--fill {
+    min-height: 120px;
+  }
+}
+
+/* ---------------- Cabecera de tasas (web) â€” fija fuera del scroll ---------------- */
 .topbar {
   display: flex;
   flex-wrap: wrap;
@@ -359,7 +447,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------------- Cabecera móvil — bloque fijo (2 filas) ---------------- */
+/* ---------------- Cabecera mÃ³vil â€” bloque fijo (2 filas) ---------------- */
 .mobile-top {
   display: none;
   flex-direction: column;
@@ -432,7 +520,7 @@
   gap: var(--gutter-sm);
 }
 
-/* Tira compacta de tasas: una sola línea ligera */
+/* Tira compacta de tasas: una sola lÃ­nea ligera */
 .mobile-rates-strip {
   display: flex;
   align-items: center;
@@ -485,7 +573,7 @@
   font-size: 12px;
 }
 
-/* ---------------- Bottom nav (móvil) ---------------- */
+/* ---------------- Bottom nav (mÃ³vil) ---------------- */
 .bottom-nav {
   display: none;
   position: fixed;
@@ -608,7 +696,7 @@
   }
 }
 
-/* ---------------- Grid de páginas ---------------- */
+/* ---------------- Grid de pÃ¡ginas ---------------- */
 .page-grid {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
@@ -679,7 +767,7 @@
 }
 
 @media (max-width: 560px) {
-  /* Alta rápida: una fila por campo, moneda y sumar a ancho completo */
+  /* Alta rÃ¡pida: una fila por campo, moneda y sumar a ancho completo */
   .quick-add__row > * {
     flex: 1 1 100%;
   }
@@ -810,7 +898,7 @@
   }
 }
 
-/* ---------------- Pantallas estrechas (≤400px) ---------------- */
+/* ---------------- Pantallas estrechas (â‰¤400px) ---------------- */
 @media (max-width: 400px) {
   .mobile-header {
     gap: var(--gutter-sm);

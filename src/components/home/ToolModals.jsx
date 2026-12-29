@@ -228,6 +228,7 @@ export function SplitBillModal({ onClose, initialMode = 'split' }) {
     return (
       <ShareModal
         title={mode === 'mix' ? 'Compartir pago mixto' : 'Compartir división de cuenta'}
+        prefsKey={mode === 'mix' ? 'split-mix' : 'split'}
         items={buildShareItems()}
         onClose={() => setShareOpen(false)}
       />

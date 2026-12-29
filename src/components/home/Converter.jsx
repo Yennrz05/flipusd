@@ -5,14 +5,21 @@ import ShareModal from '../ShareModal';
 import BcvNextToggle from '../BcvNextToggle';
 import { useApp } from '../../context/AppContext';
 import { CURRENCY_INFO, equivalences } from '../../utils/calc';
-import { fmtCopy, fmtNum } from '../../utils/format';
+import { fmtCopy, fmtNum, fmtShortDate } from '../../utils/format';
 
 function parseAmount(str) {
   const n = Number(String(str).replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
   return Number.isFinite(n) ? n : 0;
 }
 
-export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxState, externalAmount }) {
+export default function Converter({
+  onOpenCalc,
+  onOpenSplit,
+  onTaxChange,
+  taxState,
+  externalAmount,
+  prevRates,
+}) {
   const { previewRates, customRate } = useApp();
   const [base, setBase] = useState('BCV');
   const [amount, setAmount] = useState(1);
@@ -86,13 +93,41 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
     setTimeout(() => setCopiedKey(null), 1200);
   };
 
-  /** Bloques seleccionables para el editor de mensaje de WhatsApp. */
+  /**
+   * Bloques seleccionables para el editor de mensaje de WhatsApp.
+   * Por defecto solo va la tasa BCV (siempre); el resto se puede agregar y
+   * ShareModal recuerda la selección del usuario en este dispositivo.
+   */
   const shareItems = [
     { id: 'title', label: 'Encabezado', locked: true, hidden: true, text: '*FlipUSD · Conversión*' },
     {
+      id: 'rate-bcv',
+      label: 'Tasa BCV',
+      locked: true,
+      text: `Tasa BCV: ${fmtNum(previewRates.bcv)} Bs`,
+    },
+    {
+      id: 'rate-eur',
+      label: 'Tasa Euro BCV',
+      text: `Tasa Euro BCV: ${fmtNum(previewRates.eur)} Bs`,
+    },
+    {
+      id: 'rate-usdt',
+      label: 'Tasa USDT',
+      text: `Tasa USDT: ${fmtNum(previewRates.usdt)} Bs`,
+    },
+    ...(hasPropia
+      ? [
+          {
+            id: 'rate-propia',
+            label: `Tasa ${customRate?.name || 'Personalizada'}`,
+            text: `Tasa ${customRate?.name || 'Personalizada'}: ${fmtNum(customRate.value)} Bs`,
+          },
+        ]
+      : []),
+    {
       id: 'amount',
       label: 'Monto convertido',
-      defaultSelected: true,
       text: `Monto: ${fmtNum(amount)} ${info.unit} (${info.label})`,
     },
     ...(iva || igtf
@@ -100,7 +135,6 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
           {
             id: 'taxes',
             label: 'Impuestos',
-            defaultSelected: false,
             text: `Impuestos: ${[iva ? 'IVA 16%' : '', igtf ? 'IGTF 3%' : ''].filter(Boolean).join(' + ')}`,
           },
         ]
@@ -111,7 +145,6 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
       return {
         id: `row-${key}`,
         label: `Equivalente en ${label}`,
-        defaultSelected: true,
         gapBefore: index === 0,
         text: `• ${label}: ${fmtNum(eqs[key])} ${row.unit}`,
       };
@@ -152,6 +185,29 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
       </div>
 
       <BcvNextToggle />
+
+      {prevRates ? (
+        <div className="prev-rates" aria-label="Tasas del día anterior">
+          <span className="prev-rates__title">
+            <Icon name="history" size={14} />
+            Día anterior{prevRates.date ? ` · ${fmtShortDate(prevRates.date)}` : ''}
+          </span>
+          <div className="prev-rates__list num">
+            <span className="prev-rates__item prev-rates__item--bcv">
+              <span className="dot dot--xs dot--bcv" />
+              BCV {fmtNum(prevRates.bcv)} Bs
+            </span>
+            <span className="prev-rates__item prev-rates__item--euro">
+              <span className="dot dot--xs dot--euro" />
+              Euro {fmtNum(prevRates.eur)} Bs
+            </span>
+            <span className="prev-rates__item prev-rates__item--usdt">
+              <span className="dot dot--xs dot--usdt" />
+              USDT {fmtNum(prevRates.usdt)} Bs
+            </span>
+          </div>
+        </div>
+      ) : null}
 
       <div className="pill-tabs" role="tablist" aria-label="Seleccionar moneda base">
         {bases.map((key) => (
@@ -282,6 +338,7 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
     {shareOpen ? (
       <ShareModal
         title="Compartir conversión"
+        prefsKey="converter"
         items={shareItems}
         onClose={() => setShareOpen(false)}
       />

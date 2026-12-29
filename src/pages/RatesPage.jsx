@@ -259,7 +259,7 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
         </div>
 
         <div className="col-5">
-          <section className="card card--elevated" aria-label="Calendario de tasas">
+          <section className="card card--elevated card--calendar" aria-label="Calendario de tasas">
             <div className="cal-head">
               <h2 className="t-title">
                 {monthName(monthCursor.m).charAt(0).toUpperCase() + monthName(monthCursor.m).slice(1)}{' '}
@@ -311,7 +311,7 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
                 const pt = monthPoints.get(dateStr);
                 const isFuture = dateStr > dayKey();
                 const isSel = dateStr === selectedDate;
-                const missing = pt ? !pt.published : !isFuture;
+                const missing = Boolean(pt && !pt.published);
                 return (
                   <button
                     key={dateStr}
@@ -319,11 +319,17 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
                     className={`cal-day${isSel ? ' is-selected' : ''}${isFuture ? ' cal-day--future' : ''}${missing && !isFuture ? ' has-missing' : ''}`}
                     onClick={() => setSelectedDate(dateStr)}
                     aria-pressed={isSel}
+                    title={missing && !isFuture ? 'Sin publicación oficial (fin de semana o feriado)' : undefined}
                   >
                     {day}
                   </button>
                 );
               })}
+            </div>
+
+            <div className="cal-legend">
+              <span className="cal-legend__dot" aria-hidden="true" />
+              Día sin publicación oficial
             </div>
 
             <div className="day-detail">
@@ -362,7 +368,7 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
                 </p>
               )}
               {selected && prevSelected ? (
-                <p className="t-label-sm t-muted num">
+                <p className="t-label-sm t-muted num day-detail__vs">
                   vs. día anterior: BCV {fmtPct(variation(selected.bcv, prevSelected.bcv))} · Euro{' '}
                   {fmtPct(variation(selected.eur, prevSelected.eur))} · USDT{' '}
                   {fmtPct(variation(selected.usdt, prevSelected.usdt))}

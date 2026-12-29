@@ -13,9 +13,13 @@ export default function HomePage({ onNavigate, externalAmount }) {
 
   useEffect(() => {
     let alive = true;
-    getRateHistory('1S').then((pts) => {
-      if (alive) setWeek(pts);
-    });
+    getRateHistory('1S')
+      .then((pts) => {
+        if (alive) setWeek(pts);
+      })
+      .catch(() => {
+        if (alive) setWeek([]);
+      });
     return () => {
       alive = false;
     };
@@ -31,6 +35,7 @@ export default function HomePage({ onNavigate, externalAmount }) {
             onTaxChange={setTaxState}
             taxState={taxState}
             externalAmount={externalAmount}
+            prevRates={week && week.length > 1 ? week[week.length - 2] : null}
           />
         </div>
         <div className="col-5">

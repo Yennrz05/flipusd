@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import Modal from './Modal';
 import Icon from './Icon';
+import { load, save } from '../services/storageService';
+
+const SHARE_PREFS_KEY = 'sharePrefs';
 
 function isIncluded(item, selected) {
   return Boolean(item.locked) || Boolean(selected[item.id]);
@@ -21,10 +24,49 @@ function composeMessage(items, selected) {
   return parts.join('\n');
 }
 
-function defaultSelection(items) {
+function hasOwn(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+function readSharePrefs(scope) {
+  if (!scope) return {};
+  const all = load(SHARE_PREFS_KEY, {});
+  const stored = all && typeof all === 'object' ? all[scope] : null;
+  return stored && typeof stored === 'object' ? stored : {};
+}
+
+function persistSharePrefs(scope, items, selected) {
+  if (!scope) return;
+  const raw = load(SHARE_PREFS_KEY, {});
+  const all = raw && typeof raw === 'object' ? { ...raw } : {};
+  const prev = all[scope] && typeof all[scope] === 'object' ? all[scope] : {};
+  const merged = { ...prev };
+  items.forEach((item) => {
+    if (item.hidden || item.locked) return;
+    merged[item.id] = Boolean(selected[item.id]);
+  });
+  all[scope] = merged;
+  save(SHARE_PREFS_KEY, all);
+}
+
+function clearSharePrefs(scope) {
+  if (!scope) return;
+  const raw = load(SHARE_PREFS_KEY, {});
+  if (!raw || typeof raw !== 'object' || !(scope in raw)) return;
+  const all = { ...raw };
+  delete all[scope];
+  save(SHARE_PREFS_KEY, all);
+}
+
+/** Selección inicial: respeta lo que el usuario guardó; si no, usa los valores por defecto. */
+function buildSelection(items, saved = {}) {
   const map = {};
   items.forEach((item) => {
-    map[item.id] = item.locked ? true : item.defaultSelected === true;
+    map[item.id] = item.locked
+      ? true
+      : hasOwn(saved, item.id)
+        ? saved[item.id] === true
+        : item.defaultSelected === true;
   });
   return map;
 }
@@ -36,13 +78,24 @@ function previewText(text) {
 /**
  * Editor de mensaje para compartir por WhatsApp:
  * permite marcar/desmarcar bloques, editar el texto final y copiarlo o enviarlo.
+ * Con `prefsKey`, recuerda la selección del usuario en este dispositivo.
  */
-export default function ShareModal({ title = 'Compartir por WhatsApp', subtitle, items, onClose }) {
+export default function ShareModal({
+  title = 'Compartir por WhatsApp',
+  subtitle,
+  items,
+  onClose,
+  prefsKey = null,
+}) {
   // Instantánea de los bloques al abrir, para que el mensaje no cambie bajo el usuario.
   const [baseItems] = useState(() => items);
+  const [initial] = useState(() => {
+    const sel = buildSelection(baseItems, readSharePrefs(prefsKey));
+    return { sel, text: composeMessage(baseItems, sel) };
+  });
 
-  const [selected, setSelected] = useState(() => defaultSelection(baseItems));
-  const [text, setText] = useState(() => composeMessage(baseItems, defaultSelection(baseItems)));
+  const [selected, setSelected] = useState(initial.sel);
+  const [text, setText] = useState(initial.text);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef(null);
 
@@ -52,10 +105,11 @@ export default function ShareModal({ title = 'Compartir por WhatsApp', subtitle,
   const allSelected = selectedCount === optionalItems.length;
   const hasText = Boolean(text.trim());
 
-  const applySelection = (nextSelected) => {
+  const applySelection = (nextSelected, { persist = true } = {}) => {
     setSelected(nextSelected);
     setText(composeMessage(baseItems, nextSelected));
     setCopied(false);
+    if (persist) persistSharePrefs(prefsKey, baseItems, nextSelected);
   };
 
   const toggle = (item) => {
@@ -72,7 +126,8 @@ export default function ShareModal({ title = 'Compartir por WhatsApp', subtitle,
   };
 
   const reset = () => {
-    applySelection(defaultSelection(baseItems));
+    clearSharePrefs(prefsKey);
+    applySelection(buildSelection(baseItems), { persist: false });
   };
 
   const copy = async () => {

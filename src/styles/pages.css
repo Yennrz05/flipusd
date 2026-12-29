@@ -787,8 +787,10 @@
 /* Tasas del día anterior (Inicio) */
 .prev-rates {
   display: flex;
-  flex-direction: column;
-  gap: var(--gutter-xs);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-xs) var(--gutter-md);
   padding: var(--gutter-sm) var(--gutter-md);
   border-radius: var(--radius-lg);
   background: var(--surface-inset);
@@ -1062,20 +1064,22 @@
 .cal-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--gutter-sm);
+  gap: 4px;
   justify-items: stretch;
   width: 100%;
+  max-width: 288px;
+  margin-inline: auto;
   container-type: inline-size;
 }
 
 .cal-dow {
   text-align: center;
-  font-size: 12px;
-  font-size: clamp(11px, 2.2cqw, 14px);
+  font-size: 11px;
+  font-size: clamp(10.5px, 3.4cqw, 12px);
   letter-spacing: 0.2px;
   font-weight: 600;
   color: var(--text-muted);
-  padding-bottom: 2px;
+  padding-bottom: 0;
   width: auto;
 }
 
@@ -1088,8 +1092,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  font-size: clamp(13px, 3.2cqw, 20px);
+  font-size: 13px;
+  font-size: clamp(12px, 4.4cqw, 14px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -1121,26 +1125,45 @@
 .cal-day.has-missing::after {
   content: '';
   position: absolute;
-  bottom: 4px;
-  width: 4px;
-  height: 4px;
+  bottom: 2px;
+  width: 3.5px;
+  height: 3.5px;
   border-radius: var(--radius-full);
   background: var(--lilac);
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
 .cal-day.is-selected.has-missing::after {
   background: var(--on-primary);
 }
 
+.cal-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.cal-legend__dot {
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--lilac);
+  flex-shrink: 0;
+}
+
 .day-detail {
   background: var(--surface-inset);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
-  padding: var(--gutter-lg);
+  padding: var(--gutter-md);
   display: flex;
   flex-direction: column;
-  gap: var(--gutter-md);
+  gap: var(--gutter-sm);
 }
 
 .day-detail__head {
@@ -1153,15 +1176,15 @@
 .day-detail__rates {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--gutter-sm);
+  gap: 6px;
 }
 
 .day-rate {
-  border-radius: var(--radius-lg);
-  padding: var(--gutter-md);
+  border-radius: var(--radius-md);
+  padding: 7px 9px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1179,14 +1202,16 @@
 }
 
 .day-rate__name {
-  font-size: 12px;
+  font-size: 10.5px;
+  line-height: 14px;
   font-weight: 600;
   opacity: 0.85;
 }
 
 .day-rate__value {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 15px;
+  line-height: 19px;
   font-weight: 700;
 }
 
