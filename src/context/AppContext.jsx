@@ -57,6 +57,133 @@ const EMPTY_STATE = {
   history: [],
 };
 
+function isObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function toPositive(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+function toNonNegative(value, fallback = 0) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+function asDateKey(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
+function asIsoDate(value, fallback) {
+  return typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? value : fallback;
+}
+
+function asStringId(value) {
+  if (typeof value === 'string' && value) return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return null;
+}
+
+/** Valida las tasas guardadas para que un dato viejo o dañado no rompa la interfaz. */
+function normalizeRates(raw) {
+  const base = EMPTY_STATE.rates;
+  const src = isObject(raw) ? raw : {};
+  const rates = {
+    bcv: toPositive(src.bcv, base.bcv),
+    eur: toPositive(src.eur, base.eur),
+    usdt: toPositive(src.usdt, base.usdt),
+    bcvDate: asDateKey(src.bcvDate),
+    eurDate: asDateKey(src.eurDate),
+    updatedAt: asIsoDate(src.updatedAt, base.updatedAt),
+  };
+  if (typeof src.source === 'string') rates.source = src.source;
+  if (typeof src.manual === 'boolean') rates.manual = src.manual;
+  return rates;
+}
+
+function normalizeCustomRate(raw) {
+  if (!isObject(raw) || !raw.defined) return { ...EMPTY_STATE.customRate };
+  return {
+    name: typeof raw.name === 'string' && raw.name.trim() ? raw.name : 'Personalizada',
+    value: toPositive(raw.value, 0),
+    active: Boolean(raw.active),
+    defined: true,
+  };
+}
+
+function normalizeItem(raw) {
+  if (!isObject(raw)) return null;
+  return {
+    id: asStringId(raw.id) ?? uid('item'),
+    name: typeof raw.name === 'string' ? raw.name : 'Concepto',
+    note: typeof raw.note === 'string' ? raw.note : '',
+    price: toNonNegative(raw.price, 0),
+    qty: toPositive(raw.qty, 1),
+    rate: typeof raw.rate === 'string' && raw.rate ? raw.rate : 'BCV',
+    checked: Boolean(raw.checked),
+  };
+}
+
+/** Garantiza listas e ítems con la forma esperada por las pantallas. */
+function normalizeLists(raw) {
+  if (!Array.isArray(raw)) return [];
+  const result = [];
+  const usedListIds = new Set();
+  for (const entry of raw) {
+    if (!isObject(entry) || isLegacySeedList(entry)) continue;
+    let id = asStringId(entry.id) ?? uid('list');
+    while (usedListIds.has(id)) id = uid('list');
+    usedListIds.add(id);
+
+    const rawItems = Array.isArray(entry.items) ? entry.items : [];
+    const items = [];
+    const usedItemIds = new Set();
+    for (const rawItem of rawItems) {
+      const item = normalizeItem(rawItem);
+      if (!item) continue;
+      while (usedItemIds.has(item.id)) item.id = uid('item');
+      usedItemIds.add(item.id);
+      items.push(item);
+    }
+
+    const now = new Date().toISOString();
+    result.push({
+      id,
+      title: typeof entry.title === 'string' && entry.title.trim() ? entry.title : 'Nueva lista',
+      budget: toPositive(entry.budget, 0),
+      createdAt: asIsoDate(entry.createdAt, now),
+      updatedAt: asIsoDate(entry.updatedAt, now),
+      items,
+    });
+  }
+  return result;
+}
+
+function normalizeHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  const result = [];
+  const usedIds = new Set();
+  for (const entry of raw) {
+    if (!isObject(entry)) continue;
+    let id = asStringId(entry.id) ?? uid('hist');
+    while (usedIds.has(id)) id = uid('hist');
+    usedIds.add(id);
+
+    const record = { ...entry, id };
+    if (isObject(record.snapshot)) {
+      record.snapshot = { ...record.snapshot };
+    } else if (record.snapshot != null) {
+      delete record.snapshot;
+    }
+    if (typeof record.createdAt !== 'string' || !record.createdAt) {
+      record.createdAt = new Date().toISOString();
+    }
+    result.push(record);
+  }
+  return result;
+}
+
 /** Limpia y valida la tasa del siguiente día guardada para uso sin conexión. */
 function normalizeNextBcv(raw) {
   if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || ''))) return null;
@@ -98,30 +225,45 @@ function promoteNextIntoRates(rates, nextBcv, today) {
   };
 }
 
-export function AppProvider({ children }) {
-  const [state, setState] = useState(() => {
-    let rates = store.load('rates', null) ?? EMPTY_STATE.rates;
-    // La tasa propia solo se muestra si fue definida explícitamente por el usuario.
-    const storedCustom = store.load('customRate', null);
-    const customRate = storedCustom?.defined ? storedCustom : EMPTY_STATE.customRate;
-    const storedLists = store.load('lists', []);
-    // Sin listas por defecto: el usuario crea las suyas desde cero.
-    const lists = Array.isArray(storedLists)
-      ? storedLists.filter((l) => l && !isLegacySeedList(l))
-      : [];
-    const storedActiveId = store.load('activeListId', null);
-    const activeListId = lists.some((l) => l.id === storedActiveId)
-      ? storedActiveId
-      : (lists[0]?.id ?? null);
-    const history = store.load('history', []) ?? [];
-    let nextBcv = normalizeNextBcv(store.load('nextBcv', null));
-    if (nextBcv) {
-      const promoted = promoteNextIntoRates(rates, nextBcv, vetDayKey());
-      rates = promoted.rates;
-      nextBcv = promoted.nextBcv;
-    }
-    return { rates, customRate, lists, activeListId, history, nextBcv };
+/**
+ * Lee y sanea todo lo persistido en el dispositivo. Así una lista antigua sin
+ * `items`, un historial corrupto o una tasa inválida no dejan la app en blanco.
+ */
+function normalizeState(raw) {
+  const rates = normalizeRates(raw.rates);
+  // La tasa propia solo se muestra si fue definida explícitamente por el usuario.
+  const customRate = normalizeCustomRate(raw.customRate);
+  const lists = normalizeLists(raw.lists);
+  const storedActiveId = asStringId(raw.activeListId);
+  const activeListId = lists.some((l) => l.id === storedActiveId)
+    ? storedActiveId
+    : (lists[0]?.id ?? null);
+  const history = normalizeHistory(raw.history);
+  const nextBcv = normalizeNextBcv(raw.nextBcv);
+  const promoted = promoteNextIntoRates(rates, nextBcv, vetDayKey());
+  return {
+    rates: promoted.rates,
+    customRate,
+    lists,
+    activeListId,
+    history,
+    nextBcv: promoted.nextBcv,
+  };
+}
+
+function readPersistedState() {
+  return normalizeState({
+    rates: store.load('rates', null),
+    customRate: store.load('customRate', null),
+    lists: store.load('lists', []),
+    activeListId: store.load('activeListId', null),
+    history: store.load('history', []),
+    nextBcv: store.load('nextBcv', null),
   });
+}
+
+export function AppProvider({ children }) {
+  const [state, setState] = useState(readPersistedState);
 
   const [isOnline, setIsOnline] = useState(
     typeof navigator === 'undefined' ? true : navigator.onLine,
@@ -451,26 +593,7 @@ export function AppProvider({ children }) {
 
   const importData = useCallback((payload) => {
     const res = store.importAll(payload);
-    if (res.ok) {
-      const rates = store.load('rates', stateRef.current.rates);
-      const customRate = store.load('customRate', stateRef.current.customRate);
-      const lists = store.load('lists', stateRef.current.lists);
-      const history = store.load('history', stateRef.current.history);
-      const activeListId = store.load('activeListId', stateRef.current.activeListId);
-      const promoted = promoteNextIntoRates(
-        rates,
-        normalizeNextBcv(store.load('nextBcv', null)),
-        vetDayKey(),
-      );
-      setState({
-        rates: promoted.rates,
-        customRate,
-        lists,
-        history,
-        activeListId,
-        nextBcv: promoted.nextBcv,
-      });
-    }
+    if (res.ok) setState(readPersistedState());
     return res;
   }, []);
 

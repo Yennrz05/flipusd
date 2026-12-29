@@ -150,11 +150,22 @@ const inflightDays = new Map();
 
 (function hydrateHistoryCache() {
   const stored = load(HISTORY_CACHE_KEY, null);
-  if (!stored || typeof stored !== 'object') return;
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return;
   for (const [date, entry] of Object.entries(stored)) {
-    if (parseKey(date) && entry && typeof entry === 'object') {
-      historyCache.set(date, { ...entry, date });
-    }
+    if (!parseKey(date) || !entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const bcv = num(entry.bcv);
+    const eur = num(entry.eur);
+    const usdt = num(entry.usdt);
+    if (!bcv && !eur && !usdt) continue;
+    historyCache.set(date, {
+      date,
+      bcv,
+      eur,
+      usdt,
+      published: entry.published === true,
+      partial: Boolean(entry.partial),
+      fetchedAt: Number.isFinite(Number(entry.fetchedAt)) ? Number(entry.fetchedAt) : null,
+    });
   }
 })();
 
@@ -424,7 +435,21 @@ async function fetchPointsEndingAt(endKey, count) {
 /* ------------------------------------------------------------------ */
 
 function cachedRates() {
-  return load(CACHE_KEY, null);
+  const raw = load(CACHE_KEY, null);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const bcv = num(raw.bcv);
+  const eur = num(raw.eur);
+  const usdt = num(raw.usdt);
+  if (!bcv || !eur || !usdt) return null;
+  return {
+    bcv,
+    eur,
+    usdt,
+    bcvDate: typeof raw.bcvDate === 'string' ? raw.bcvDate : null,
+    eurDate: typeof raw.eurDate === 'string' ? raw.eurDate : null,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
+    fetchedAt: typeof raw.fetchedAt === 'string' ? raw.fetchedAt : null,
+  };
 }
 
 function persistCache(rates) {
