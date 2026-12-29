@@ -1122,40 +1122,6 @@
   color: var(--on-primary);
 }
 
-.cal-day.has-missing::after {
-  content: '';
-  position: absolute;
-  bottom: 2px;
-  width: 3.5px;
-  height: 3.5px;
-  border-radius: var(--radius-full);
-  background: var(--lilac);
-  opacity: 0.8;
-}
-
-.cal-day.is-selected.has-missing::after {
-  background: var(--on-primary);
-}
-
-.cal-legend {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  font-size: 10.5px;
-  line-height: 14px;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.cal-legend__dot {
-  width: 4px;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--lilac);
-  flex-shrink: 0;
-}
-
 .day-detail {
   background: var(--surface-inset);
   border: 1px solid var(--outline-variant);

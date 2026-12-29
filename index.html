@@ -24,6 +24,112 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      (function () {
+        var RETRY_KEY = 'flipusd:bootRetry';
+        function mounted() {
+          var root = document.getElementById('root');
+          return !!(root && root.firstChild);
+        }
+        function showFallback() {
+          if (mounted()) return;
+          var root = document.getElementById('root');
+          if (!root) return;
+          root.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;background:#f8f7fc;color:#1f1d2b;text-align:center">' +
+            '<div><p style="font-size:16px;font-weight:600;margin:0 0 12px">No se pudo cargar FlipUSD</p>' +
+            '<button type="button" id="flipusd-retry" style="border:0;border-radius:999px;padding:10px 20px;background:#6d3bd7;color:#fff;font-weight:600;cursor:pointer">Recargar</button></div></div>';
+          var button = document.getElementById('flipusd-retry');
+          if (button) {
+            button.addEventListener('click', function () {
+              try {
+                sessionStorage.removeItem(RETRY_KEY);
+              } catch (e) {}
+              reloadFresh();
+            });
+          }
+        }
+        function reloadFresh() {
+          var tasks = [];
+          try {
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              tasks.push(
+                navigator.serviceWorker
+                  .getRegistrations()
+                  .then(function (regs) {
+                    return Promise.all(
+                      regs.map(function (reg) {
+                        return reg.unregister();
+                      }),
+                    );
+                  })
+                  .catch(function () {}),
+              );
+            }
+          } catch (e) {}
+          try {
+            if (window.caches && caches.keys) {
+              tasks.push(
+                caches
+                  .keys()
+                  .then(function (keys) {
+                    return Promise.all(
+                      keys.map(function (key) {
+                        return caches.delete(key);
+                      }),
+                    );
+                  })
+                  .catch(function () {}),
+              );
+            }
+          } catch (e) {}
+          function go() {
+            try {
+              var url = new URL(window.location.href);
+              url.searchParams.set('_v', String(Date.now()));
+              window.location.replace(url.toString());
+            } catch (e) {
+              window.location.reload();
+            }
+          }
+          if (tasks.length) Promise.all(tasks).then(go, go);
+          else go();
+        }
+        function recover() {
+          if (mounted()) return;
+          var already = false;
+          try {
+            already = sessionStorage.getItem(RETRY_KEY) === '1';
+          } catch (e) {}
+          if (already) {
+            showFallback();
+            return;
+          }
+          try {
+            sessionStorage.setItem(RETRY_KEY, '1');
+          } catch (e) {}
+          reloadFresh();
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event && event.target;
+            if (target && target.tagName === 'SCRIPT' && !mounted()) recover();
+          },
+          true,
+        );
+        window.setTimeout(function () {
+          if (!mounted()) recover();
+        }, 12000);
+        window.setTimeout(function () {
+          if (mounted()) {
+            try {
+              sessionStorage.removeItem(RETRY_KEY);
+            } catch (e) {}
+          }
+        }, 20000);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

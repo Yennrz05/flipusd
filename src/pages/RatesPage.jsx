@@ -101,12 +101,6 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
   // Lunes = 0 … Domingo = 6
   const startOffset = (first.getDay() + 6) % 7;
 
-  const monthPoints = useMemo(() => {
-    const map = new Map();
-    for (const p of points) map.set(p.date, p);
-    return map;
-  }, [points]);
-
   const dayInThisMonth = (day) => {
     return `${monthCursor.y}-${String(monthCursor.m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   };
@@ -308,28 +302,20 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
               {Array.from({ length: daysInMonth }).map((_, i) => {
                 const day = i + 1;
                 const dateStr = dayInThisMonth(day);
-                const pt = monthPoints.get(dateStr);
                 const isFuture = dateStr > dayKey();
                 const isSel = dateStr === selectedDate;
-                const missing = Boolean(pt && !pt.published);
                 return (
                   <button
                     key={dateStr}
                     type="button"
-                    className={`cal-day${isSel ? ' is-selected' : ''}${isFuture ? ' cal-day--future' : ''}${missing && !isFuture ? ' has-missing' : ''}`}
+                    className={`cal-day${isSel ? ' is-selected' : ''}${isFuture ? ' cal-day--future' : ''}`}
                     onClick={() => setSelectedDate(dateStr)}
                     aria-pressed={isSel}
-                    title={missing && !isFuture ? 'Sin publicación oficial (fin de semana o feriado)' : undefined}
                   >
                     {day}
                   </button>
                 );
               })}
-            </div>
-
-            <div className="cal-legend">
-              <span className="cal-legend__dot" aria-hidden="true" />
-              Día sin publicación oficial
             </div>
 
             <div className="day-detail">

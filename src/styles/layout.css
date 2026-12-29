@@ -347,11 +347,6 @@
     font-size: 12px;
   }
 
-  .main-area .rates-page .col-5 .card--calendar .cal-legend {
-    font-size: 10px;
-    line-height: 12px;
-  }
-
   .main-area .rates-page .col-5 .card--calendar .day-detail {
     padding: 6px 8px;
     gap: 4px;
