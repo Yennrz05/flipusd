@@ -629,19 +629,11 @@
   justify-content: center;
   color: var(--text-faint);
   background: transparent;
-  opacity: 0;
+  opacity: 1;
   transition:
-    opacity var(--dur-state) var(--ease-state),
     background-color var(--dur-state) var(--ease-state),
     color var(--dur-state) var(--ease-state),
     transform var(--dur-state) var(--ease-state);
-}
-
-/* Discreto: solo se muestra al pasar el cursor, enfocar el campo o llegar con teclado. */
-.num-input-wrap:hover .num-input-clear,
-.num-input-wrap:focus-within .num-input-clear,
-.num-input-clear:focus-visible {
-  opacity: 1;
 }
 
 @media (hover: hover) {
@@ -671,11 +663,9 @@
   height: 21px;
 }
 
-/* En pantallas táctiles no hay hover: el botón de borrar queda siempre visible
-   cuando hay monto, con un área de toque más cómoda. */
+/* En pantallas táctiles el botón de borrar tiene un área de toque más cómoda. */
 @media (hover: none), (pointer: coarse) {
   .num-input-clear {
-    opacity: 1;
     width: 36px;
     height: 36px;
   }

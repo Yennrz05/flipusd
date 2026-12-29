@@ -304,7 +304,6 @@ export default function NumInput({
     caretRef.current = caretInNormalized(candidate, caretSource, next, decimals);
   };
 
-  const showClear = clearable && (editing ? parseRaw(raw) > 0 : (Number(value) || 0) > 0);
   const displayValue = editing ? raw : fmtNum(Number(value) || 0, decimals);
 
   return (
@@ -363,7 +362,7 @@ export default function NumInput({
           rest.onBlur?.(e);
         }}
       />
-      {showClear ? (
+      {clearable ? (
         <button
           type="button"
           className="num-input-clear"
