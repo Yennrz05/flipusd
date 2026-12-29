@@ -33,7 +33,7 @@ await sharp(markBuf).resize(256, 256, { fit: 'contain', background: { r: 0, g: 0
   .toFile(path.join(publicDir, 'logo-mark.png'));
 console.log('generado logo-mark.png');
 
-/** Iconos de app: mark centrado sobre fondo blanco (recto y maskable). */
+/** Iconos de app: mark centrado sobre fondo transparente (sin fondo blanco). */
 async function appIcon(file, size, { maskable = false } = {}) {
   const ratio = maskable ? 0.58 : 0.72;
   const inner = Math.round(size * ratio);
@@ -47,7 +47,7 @@ async function appIcon(file, size, { maskable = false } = {}) {
       width: size,
       height: size,
       channels: 4,
-      background: { r: 255, g: 255, b: 255, alpha: 1 },
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
     },
   })
     .composite([{ input: mark, top: offset, left: offset }])
