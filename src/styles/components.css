@@ -872,6 +872,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.eq-row__gap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gutter-xs);
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
 .copy-btn {
   display: inline-flex;
   align-items: center;

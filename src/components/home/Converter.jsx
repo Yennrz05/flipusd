@@ -215,6 +215,15 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
                 <div className="eq-row__value">
                   {fmtNum(eqs[key])} {row.unit}
                 </div>
+                {key === 'EUR' || key === 'USDT' ? (
+                  <div className="eq-row__gap num">
+                    <Icon name="trending" size={12} />
+                    <span>
+                      Brecha BCV/{key}:{' '}
+                      {fmtNum(key === 'EUR' ? brechaBcvEur(rates) : brechaBcvUsdt(rates), 2)}%
+                    </span>
+                  </div>
+                ) : null}
               </div>
               <button
                 type="button"
@@ -230,37 +239,58 @@ export default function Converter({ onOpenCalc, onOpenSplit, onTaxChange, taxSta
         })}
       </div>
 
-      {/* Acciones rápidas */}
+      {/* Acciones rápidas: herramientas arriba (tiles grandes) e impuestos abajo */}
       <div className="quick-actions">
-        <button
-          type="button"
-          className={`chip${iva ? ' chip--pressed' : ''}`}
-          aria-pressed={iva}
-          onClick={toggleIva}
-        >
-          + IVA (16%)
-        </button>
-        <button
-          type="button"
-          className={`chip${igtf ? ' chip--pressed' : ''}`}
-          aria-pressed={igtf}
-          onClick={toggleIgtf}
-        >
-          + IGTF (3%)
-        </button>
-        <button type="button" className="chip" onClick={() => onOpenCalc?.({ onSend: setAmount })}>
-          <Icon name="calc" size={16} style={{ color: 'var(--primary)' }} />
-          <span>Calculadora</span>
-        </button>
-        <button type="button" className="chip" onClick={() => onOpenSplit?.('split')}>
-          <Icon name="plus_minus" size={16} style={{ color: 'var(--primary)' }} />
-          <span>Dividir / Pago mixto</span>
-        </button>
-        <div className="chip chip--accent num" title="Cuánto % más caro está cada activo respecto al dólar BCV">
-          <Icon name="trending" size={16} />
-          <span>
-            Brecha BCV/USDT {fmtNum(brechaBcvUsdt(rates), 2)}% · BCV/EUR {fmtNum(brechaBcvEur(rates), 2)}%
-          </span>
+        <div className="quick-tools">
+          <button
+            type="button"
+            className="tool-tile"
+            onClick={() => onOpenCalc?.({ onSend: setAmount })}
+          >
+            <span className="tool-tile__icon">
+              <Icon name="calc" size={22} />
+            </span>
+            <span className="tool-tile__label">Calculadora</span>
+          </button>
+          <button type="button" className="tool-tile" onClick={() => onOpenSplit?.('split')}>
+            <span className="tool-tile__icon">
+              <Icon name="plus_minus" size={22} />
+            </span>
+            <span className="tool-tile__label">Dividir / Pago mixto</span>
+          </button>
+        </div>
+
+        <div className="tax-toggles" role="group" aria-label="Impuestos">
+          <button
+            type="button"
+            className={`tax-toggle${iva ? ' is-active' : ''}`}
+            aria-pressed={iva}
+            onClick={toggleIva}
+            title={iva ? 'Quitar IVA (16%)' : 'Sumar IVA (16%)'}
+          >
+            <span className="tax-toggle__badge" aria-hidden="true">
+              <Icon name={iva ? 'check' : 'add'} size={15} />
+            </span>
+            <span className="tax-toggle__text">
+              <span className="tax-toggle__title">IVA (16%)</span>
+              <span className="tax-toggle__state">{iva ? 'Aplicado' : 'Sin aplicar'}</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`tax-toggle${igtf ? ' is-active' : ''}`}
+            aria-pressed={igtf}
+            onClick={toggleIgtf}
+            title={igtf ? 'Quitar IGTF (3%)' : 'Sumar IGTF (3%)'}
+          >
+            <span className="tax-toggle__badge" aria-hidden="true">
+              <Icon name={igtf ? 'check' : 'add'} size={15} />
+            </span>
+            <span className="tax-toggle__text">
+              <span className="tax-toggle__title">IGTF (3%)</span>
+              <span className="tax-toggle__state">{igtf ? 'Aplicado' : 'Sin aplicar'}</span>
+            </span>
+          </button>
         </div>
       </div>
     </section>

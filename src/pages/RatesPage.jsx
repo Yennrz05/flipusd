@@ -119,12 +119,6 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
           <h1 className="t-headline">Tasas, Calendario y Gráficas</h1>
         </div>
         <div className="rates-head__actions">
-          <span className="chip chip--accent num" title="Cuánto % más caro está cada activo respecto al dólar BCV">
-            <Icon name="trending" size={15} />
-            <span>
-              Brecha BCV/USDT {fmtNum(brechaBcvUsdt(rates), 2)}% · BCV/EUR {fmtNum(brechaBcvEur(rates), 2)}%
-            </span>
-          </span>
           <button type="button" className="btn btn--soft" onClick={onAddCustom}>
             <Icon name="add" size={16} style={{ color: 'var(--primary)' }} />
             <span>Agregar tasa</span>
@@ -149,6 +143,10 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
             </span>
           </div>
           <div className="rate-summary__value num">{fmtNum(rates.bcv)} Bs</div>
+          <div className="rate-summary__gaps num">
+            <span className="rate-summary__gap">Brecha BCV/USDT: {fmtNum(brechaBcvUsdt(rates), 2)}%</span>
+            <span className="rate-summary__gap">Brecha BCV/EUR: {fmtNum(brechaBcvEur(rates), 2)}%</span>
+          </div>
           <div className="rate-summary__prev num">
             Día anterior: {fmtNum(points[points.length - 2]?.bcv ?? rates.bcv)} Bs
           </div>
@@ -165,6 +163,9 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
             </span>
           </div>
           <div className="rate-summary__value num">{fmtNum(rates.eur)} Bs</div>
+          <div className="rate-summary__gaps num">
+            <span className="rate-summary__gap">Brecha BCV/EUR: {fmtNum(brechaBcvEur(rates), 2)}%</span>
+          </div>
           <div className="rate-summary__prev num">
             Día anterior: {fmtNum(points[points.length - 2]?.eur ?? rates.eur)} Bs
           </div>
@@ -181,8 +182,11 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
             </span>
           </div>
           <div className="rate-summary__value num">{fmtNum(rates.usdt)} Bs</div>
-          <div className="rate-summary__prev num" style={{ color: 'var(--primary)' }}>
-            Brecha BCV/USDT: {fmtNum(brechaBcvUsdt(rates), 2)}% · BCV/EUR: {fmtNum(brechaBcvEur(rates), 2)}%
+          <div className="rate-summary__gaps num">
+            <span className="rate-summary__gap">Brecha BCV/USDT: {fmtNum(brechaBcvUsdt(rates), 2)}%</span>
+          </div>
+          <div className="rate-summary__prev num">
+            Día anterior: {fmtNum(points[points.length - 2]?.usdt ?? rates.usdt)} Bs
           </div>
         </article>
       </div>
