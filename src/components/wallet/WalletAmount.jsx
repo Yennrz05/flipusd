@@ -44,10 +44,12 @@ export function WalletEquivalents({ amount, rates, variant = 'chips' }) {
     return (
       <div className="wallet-eqs wallet-eqs--inline">
         <span className="wallet-eq-line wallet-eq-line--usdt">
-          Bs (USDT): <b className="num">{fmtNum(usdtBs)} Bs</b>
+          <span className="wallet-eq__label">Bs (USDT):</span>{' '}
+          <b className="num">{fmtNum(usdtBs)} Bs</b>
         </span>
         <span className="wallet-eq-line wallet-eq-line--bcv">
-          Bs (BCV): <b className="num">{fmtNum(bcvBs)} Bs</b>
+          <span className="wallet-eq__label">Bs (BCV):</span>{' '}
+          <b className="num">{fmtNum(bcvBs)} Bs</b>
         </span>
       </div>
     );
