@@ -1,10 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Icon from '../components/Icon';
 import NumInput from '../components/NumInput';
 import ItemModal from '../components/lists/ItemModal';
 import { useApp } from '../context/AppContext';
 import { useDialog } from '../context/DialogContext';
-import { CURRENCY_INFO, toBs, fromBs } from '../utils/calc';
+import {
+  applyTaxes,
+  CURRENCY_INFO,
+  fromBs,
+  listItemIvaBs,
+  listItemTotalBs,
+  toBs,
+} from '../utils/calc';
 import { fmtNum } from '../utils/format';
 
 const RATE_BADGE = {
@@ -44,28 +51,40 @@ export default function ListsPage({ showToast }) {
   const [qPrice, setQPrice] = useState(0);
   const [qRate, setQRate] = useState('BCV');
   const [qQty, setQQty] = useState(1);
+  const [qIva, setQIva] = useState(false);
 
   const ratesAll = useMemo(() => ({ ...rates, propia: customRate?.value }), [rates, customRate]);
 
-  const itemBs = (it) => toBs(it.price * it.qty, it.rate, ratesAll);
+  const itemBs = useCallback((it) => listItemTotalBs(it, ratesAll), [ratesAll]);
+  const itemIvaBs = useCallback((it) => listItemIvaBs(it, ratesAll), [ratesAll]);
   const listTotalBs = (list) => list.items.reduce((acc, it) => acc + itemBs(it), 0);
 
   const totals = useMemo(() => {
-    if (!activeList) return { totalBs: 0, cartBs: 0, totalUsdt: 0, cartUsdt: 0 };
+    if (!activeList)
+      return { totalBs: 0, cartBs: 0, totalUsdt: 0, cartUsdt: 0, ivaBs: 0, cartIvaBs: 0 };
     let totalBs = 0;
     let cartBs = 0;
+    let ivaBs = 0;
+    let cartIvaBs = 0;
     for (const it of activeList.items) {
       const bs = itemBs(it);
+      const iva = itemIvaBs(it);
       totalBs += bs;
-      if (it.checked) cartBs += bs;
+      ivaBs += iva;
+      if (it.checked) {
+        cartBs += bs;
+        cartIvaBs += iva;
+      }
     }
     return {
       totalBs,
       cartBs,
+      ivaBs,
+      cartIvaBs,
       totalUsdt: fromBs(totalBs, 'USDT', ratesAll),
       cartUsdt: fromBs(cartBs, 'USDT', ratesAll),
     };
-  }, [activeList, ratesAll]);
+  }, [activeList, itemBs, itemIvaBs, ratesAll]);
 
   const budget = activeList?.budget || 0;
   const spentUsd = fromBs(totals.totalBs, 'BCV', ratesAll);
@@ -75,10 +94,19 @@ export default function ListsPage({ showToast }) {
   const quickAdd = () => {
     if (!qPrice) return;
     const name = qName.trim() || `Concepto ${activeList.items.length + 1}`;
-    addItem(activeList.id, { name, price: qPrice, rate: qRate, qty: qQty, note: '', checked: false });
+    addItem(activeList.id, {
+      name,
+      price: qPrice,
+      rate: qRate,
+      qty: qQty,
+      iva: qIva,
+      note: '',
+      checked: false,
+    });
     setQName('');
     setQPrice(0);
     setQQty(1);
+    setQIva(false);
     // Conserva la tasa: suele entrarse varios precios seguidos en la misma moneda.
     showToast?.(`Sumado: ${name}`);
   };
@@ -309,6 +337,16 @@ export default function ListsPage({ showToast }) {
                   )}
                 </button>
               ))}
+              <button
+                type="button"
+                className={`chip quick-iva-chip${qIva ? ' chip--pressed' : ''}`}
+                aria-pressed={qIva}
+                onClick={() => setQIva((value) => !value)}
+                title={qIva ? 'Quitar IVA (16%)' : 'Agregar IVA (16%)'}
+              >
+                <Icon name={qIva ? 'check' : 'add'} size={12} />
+                <span>IVA 16%</span>
+              </button>
               <span className="t-label-sm t-muted" style={{ alignSelf: 'center' }}>
                 Se suma al total al instante
               </span>
@@ -350,7 +388,13 @@ export default function ListsPage({ showToast }) {
           <div className="items-list">
             {activeList.items.map((it) => {
               const bs = itemBs(it);
+              const ivaBs = itemIvaBs(it);
               const usdt = fromBs(bs, 'USDT', ratesAll);
+              const unitUsdt = fromBs(
+                toBs(applyTaxes(it.price, { iva: it.iva }), it.rate, ratesAll),
+                'USDT',
+                ratesAll,
+              );
               return (
                 <article key={it.id} className={`item-card${it.checked ? ' is-checked' : ''}`}>
                   <button
@@ -381,7 +425,8 @@ export default function ListsPage({ showToast }) {
                       <span>
                         {fmtNum(it.price)} {CURRENCY_INFO[it.rate]?.symbol ?? ''} c/u
                       </span>
-                      <span>· ≈ {fmtNum(fromBs(toBs(it.price, it.rate, ratesAll), 'USDT', ratesAll))} USDT</span>
+                      <span>· ≈ {fmtNum(unitUsdt)} USDT</span>
+                      {it.iva ? <span className="item-iva-flag">+ IVA 16%</span> : null}
                       {it.note ? <span className="item-card__note">· {it.note}</span> : null}
                     </div>
                   </div>
@@ -426,6 +471,9 @@ export default function ListsPage({ showToast }) {
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
                       <div className="item-card__price num">{fmtNum(bs)} Bs</div>
+                      {it.iva ? (
+                        <div className="item-card__iva num">IVA: {fmtNum(ivaBs)} Bs</div>
+                      ) : null}
                       <div className="item-card__approx num">≈ {fmtNum(usdt)} USDT</div>
                     </div>
                   </div>
@@ -454,6 +502,9 @@ export default function ListsPage({ showToast }) {
                 <span className="num">{activeList.items.length} precios</span>
               </div>
               <div className="summary-block__value num">{fmtNum(totals.totalBs)} Bs</div>
+              {totals.ivaBs > 0 ? (
+                <div className="summary-block__iva num">IVA incluido (16%): {fmtNum(totals.ivaBs)} Bs</div>
+              ) : null}
               <div className="summary-block__chips">
                 <span className="summary-block__chip summary-block__chip--bcv num">
                   {fmtNum(fromBs(totals.totalBs, 'BCV', ratesAll))} BCV
@@ -470,6 +521,9 @@ export default function ListsPage({ showToast }) {
                 <span className="num">{activeList.items.filter((i) => i.checked).length} marcados</span>
               </div>
               <div className="summary-block__value num">{fmtNum(totals.cartBs)} Bs</div>
+              {totals.cartIvaBs > 0 ? (
+                <div className="summary-block__iva num">IVA incluido (16%): {fmtNum(totals.cartIvaBs)} Bs</div>
+              ) : null}
               <div className="summary-block__chips">
                 <span className="summary-block__chip summary-block__chip--bcv num">
                   {fmtNum(fromBs(totals.cartBs, 'BCV', ratesAll))} BCV

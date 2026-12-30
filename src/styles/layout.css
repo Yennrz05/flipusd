@@ -822,6 +822,29 @@
   }
 }
 
+.bottom-nav__list[data-count='7'] .bottom-nav__item {
+  padding-left: 0;
+  padding-right: 0;
+  gap: 2px;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+
+.bottom-nav__list[data-count='7'] .bottom-nav__icon {
+  width: 36px;
+  height: 28px;
+}
+
+@media (max-width: 360px) {
+  .bottom-nav__list[data-count='7'] .bottom-nav__item {
+    font-size: 8.5px;
+  }
+
+  .bottom-nav__list[data-count='7'] .bottom-nav__icon {
+    width: 32px;
+  }
+}
+
 @keyframes bottom-nav-in {
   from {
     opacity: 0;

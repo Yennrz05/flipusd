@@ -5,6 +5,7 @@ import MoveModal from '../components/wallet/MoveModal';
 import { WalletAmount, WalletEquivalents } from '../components/wallet/WalletAmount';
 import { useApp } from '../context/AppContext';
 import { useDialog } from '../context/DialogContext';
+import { getBank } from '../data/banks';
 import { fmtDateFull, fmtNum } from '../utils/format';
 import {
   GENERAL_BUCKET_ID,
@@ -37,6 +38,7 @@ export default function WalletPage({ showToast }) {
   const {
     rates,
     wallet,
+    bsWallet,
     addWalletBucket,
     renameWalletBucket,
     deleteWalletBucket,
@@ -142,9 +144,14 @@ export default function WalletPage({ showToast }) {
       showToast?.('No se puede eliminar: algún saldo quedaría negativo');
       return;
     }
+    const isConversion = movement.type === 'income' && movement.bsAmount != null;
     const ok = await dialog.confirm({
-      title: 'Eliminar movimiento',
-      message: `¿Eliminar este movimiento de ${meta.confirm}? El saldo de la cartera se recalculará.`,
+      title: isConversion ? 'Eliminar conversión' : 'Eliminar movimiento',
+      message: isConversion
+        ? `¿Eliminar esta conversión? También se eliminará la salida de ${fmtNum(
+            movement.bsAmount,
+          )} Bs en Cartera Bs.`
+        : `¿Eliminar este movimiento de ${meta.confirm}? El saldo de la cartera se recalculará.`,
       confirmLabel: 'Eliminar',
       danger: true,
     });
@@ -434,7 +441,10 @@ export default function WalletPage({ showToast }) {
             <div className="wallet-movements">
               {movements.map((movement) => {
                 const kind = movement.type === 'income' ? movement.method : movement.type;
-                const meta = KIND_META[kind] ?? KIND_META.transfer;
+                const isConversion = movement.type === 'income' && movement.bsAmount != null;
+                const meta = isConversion
+                  ? { label: 'Conversión Bs', icon: 'exchange' }
+                  : (KIND_META[kind] ?? KIND_META.transfer);
                 const isIncome = movement.type === 'income';
                 const isTransfer = movement.type === 'transfer';
                 const isWithdraw = movement.type === 'withdraw';
@@ -447,7 +457,9 @@ export default function WalletPage({ showToast }) {
                 return (
                   <article key={movement.id} className="wallet-movement">
                     <div className="wallet-movement__head">
-                      <span className={`wallet-method wallet-method--${kind}`}>
+                      <span
+                        className={`wallet-method wallet-method--${isConversion ? 'convert' : kind}`}
+                      >
                         <Icon name={meta.icon} size={13} />
                         {meta.label}
                       </span>
@@ -484,7 +496,41 @@ export default function WalletPage({ showToast }) {
                       </div>
                     ) : null}
 
-                    {isIncome && movement.method === 'compra' ? (
+                    {isConversion ? (
+                      <div className="wallet-facts">
+                        <span className="wallet-fact">
+                          <span className="wallet-fact__k">Desde Cartera Bs:</span>
+                          <span className="wallet-fact__v num">
+                            {fmtNum(movement.bsAmount)} Bs
+                          </span>
+                        </span>
+                        {movement.bsBankId ? (
+                          <span className="wallet-fact">
+                            <span className="wallet-fact__k">Banco origen:</span>
+                            <span className="wallet-fact__v">
+                              {getBank(movement.bsBankId, bsWallet.banks).name}
+                            </span>
+                          </span>
+                        ) : null}
+                        <span className="wallet-fact wallet-fact--paid">
+                          <span className="wallet-fact__k">USDT recibidos:</span>
+                          <span className="wallet-fact__v num">
+                            {fmtNum(movement.amount)} USDT
+                          </span>
+                        </span>
+                        <span className="wallet-fact">
+                          <span className="wallet-fact__k">Tasa de conversión:</span>
+                          <span className="wallet-fact__v num">
+                            {fmtNum(
+                              movement.bsRate ?? movement.bsAmount / (Number(movement.amount) || 1),
+                            )}{' '}
+                            Bs/USDT
+                          </span>
+                        </span>
+                      </div>
+                    ) : null}
+
+                    {isIncome && !isConversion && movement.method === 'compra' ? (
                       <div className="wallet-facts">
                         <span className="wallet-fact">
                           <span className="wallet-fact__k">Precio de compra:</span>

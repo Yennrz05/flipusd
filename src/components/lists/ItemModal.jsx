@@ -3,7 +3,7 @@ import Modal from '../Modal';
 import Icon from '../Icon';
 import NumInput from '../NumInput';
 import { useApp } from '../../context/AppContext';
-import { CURRENCY_INFO, toBs, fromBs } from '../../utils/calc';
+import { applyTaxes, CURRENCY_INFO, toBs, fromBs } from '../../utils/calc';
 import { fmtNum } from '../../utils/format';
 
 const RATE_OPTIONS = [
@@ -27,18 +27,21 @@ export default function ItemModal({ listId, item, onClose, onSaved }) {
   const [price, setPrice] = useState(item?.price ?? 0);
   const [rate, setRate] = useState(item?.rate ?? 'BCV');
   const [qty, setQty] = useState(item?.qty ?? 1);
+  const [iva, setIva] = useState(Boolean(item?.iva));
   const [note, setNote] = useState(item?.note ?? '');
 
   const ratesAll = useMemo(() => ({ ...rates, propia: customRate?.value }), [rates, customRate]);
   const symbol = CURRENCY_INFO[rate]?.symbol ?? '';
 
   const unitBs = toBs(price, rate, ratesAll);
-  const totalBs = unitBs * qty;
+  const subtotalBs = unitBs * qty;
+  const totalBs = applyTaxes(subtotalBs, { iva });
+  const ivaBs = totalBs - subtotalBs;
   const totalUsdt = fromBs(totalBs, 'USDT', ratesAll);
 
   const persist = () => {
     if (!name.trim() || !price) return false;
-    const payload = { name: name.trim(), note: note.trim(), price, rate, qty };
+    const payload = { name: name.trim(), note: note.trim(), price, rate, qty, iva };
     if (item) updateItem(listId, item.id, payload);
     else addItem(listId, payload);
     onSaved?.(payload);
@@ -51,6 +54,7 @@ export default function ItemModal({ listId, item, onClose, onSaved }) {
     setPrice(0);
     setNote('');
     setQty(1);
+    setIva(false);
     setRate('BCV');
   };
 
@@ -171,7 +175,26 @@ export default function ItemModal({ listId, item, onClose, onSaved }) {
         </div>
       </div>
 
-      {/* 4. Nota */}
+      {/* 4. IVA opcional */}
+      <button
+        type="button"
+        className={`tax-toggle item-iva-toggle${iva ? ' is-active' : ''}`}
+        aria-pressed={iva}
+        onClick={() => setIva((value) => !value)}
+        title={iva ? 'Quitar IVA (16%)' : 'Agregar IVA (16%)'}
+      >
+        <span className="tax-toggle__badge" aria-hidden="true">
+          <Icon name={iva ? 'check' : 'add'} size={15} />
+        </span>
+        <span className="tax-toggle__text">
+          <span className="tax-toggle__title">Agregar IVA (16%)</span>
+          <span className="tax-toggle__state">
+            {iva ? 'El IVA se suma al total del registro' : 'Sin IVA'}
+          </span>
+        </span>
+      </button>
+
+      {/* 5. Nota */}
       <div className="field">
         <label className="field__label" htmlFor="item-note">
           Nota (opcional)
@@ -185,13 +208,14 @@ export default function ItemModal({ listId, item, onClose, onSaved }) {
         />
       </div>
 
-      {/* 5. Vista previa en vivo */}
+      {/* 6. Vista previa en vivo */}
       <div className="note-bar">
         <Icon name="calc" size={16} />
         <span className="num">
           {price ? (
             <>
               {qty > 1 ? `${qty} × ${fmtNum(price)} ${symbol} = ` : ''}
+              {iva ? `${fmtNum(subtotalBs)} + IVA ${fmtNum(ivaBs)} = ` : ''}
               {fmtNum(totalBs)} Bs · ~{fmtNum(totalUsdt)} USDT
             </>
           ) : (

@@ -1,5 +1,5 @@
 import { useApp } from '../../context/AppContext';
-import { toBs, fromBs } from '../../utils/calc';
+import { fromBs, listItemTotalBs } from '../../utils/calc';
 import { fmtNum } from '../../utils/format';
 
 /** Resumen de la lista activa en el panel derecho de Inicio. */
@@ -21,7 +21,7 @@ export function ActiveListCard({ onOpenLists }) {
     );
   }
 
-  const itemBs = (it) => toBs(it.price * it.qty, it.rate, ratesAll);
+  const itemBs = (it) => listItemTotalBs(it, ratesAll);
   const totalBs = activeList.items.reduce((acc, it) => acc + itemBs(it), 0);
   const top3 = activeList.items.slice(0, 3);
 

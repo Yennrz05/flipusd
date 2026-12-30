@@ -10,10 +10,11 @@ import ListsPage from './pages/ListsPage';
 import HistoryPage from './pages/HistoryPage';
 import RatesPage from './pages/RatesPage';
 import WalletPage from './pages/WalletPage';
+import BsWalletPage from './pages/BsWalletPage';
 import SettingsPage from './pages/SettingsPage';
 
-const PAGES = ['inicio', 'cartera', 'listas', 'historial', 'tasas', 'configuracion'];
-const OPTIONAL_PAGES = ['cartera', 'listas', 'historial'];
+const PAGES = ['inicio', 'cartera', 'cartera-bs', 'listas', 'historial', 'tasas', 'configuracion'];
+const OPTIONAL_PAGES = ['cartera', 'cartera-bs', 'listas', 'historial'];
 
 function resolvePage(hash, views) {
   if (!PAGES.includes(hash)) return 'inicio';
@@ -124,6 +125,7 @@ function Shell() {
           <HomePage onNavigate={navigate} externalAmount={converterSeed} />
         ) : null}
         {page === 'cartera' ? <WalletPage showToast={showToast} /> : null}
+        {page === 'cartera-bs' ? <BsWalletPage showToast={showToast} /> : null}
         {page === 'listas' ? <ListsPage showToast={showToast} /> : null}
         {page === 'historial' ? (
           <HistoryPage showToast={showToast} onReuseAmount={reuseAmount} onNavigate={navigate} />

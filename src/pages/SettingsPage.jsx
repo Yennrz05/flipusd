@@ -9,6 +9,12 @@ const OPTIONAL_VIEWS = [
     icon: 'wallet',
   },
   {
+    id: 'cartera-bs',
+    label: 'Cartera Bs',
+    description: 'Controla tu saldo en bolívares por banco y su pérdida por devaluación.',
+    icon: 'cash',
+  },
+  {
     id: 'listas',
     label: 'Listas',
     description: 'Crea listas de precios y presupuestos para tus compras.',

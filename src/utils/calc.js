@@ -107,6 +107,24 @@ export function applyTaxes(amount, { iva = false, igtf = false } = {}) {
   return n;
 }
 
+/** Subtotal en Bs de un ítem de lista (precio × cantidad, sin IVA). */
+export function listItemSubtotalBs(item, rates) {
+  const price = Number(item?.price) || 0;
+  const qty = Number(item?.qty) || 1;
+  return toBs(price * qty, item?.rate, rates);
+}
+
+/** Total en Bs de un ítem de lista, agregando IVA (16%) si está activado. */
+export function listItemTotalBs(item, rates) {
+  return applyTaxes(listItemSubtotalBs(item, rates), { iva: Boolean(item?.iva) });
+}
+
+/** Parte de IVA (16%) incluida en el total del ítem, en Bs. */
+export function listItemIvaBs(item, rates) {
+  if (!item?.iva) return 0;
+  return applyTaxes(listItemSubtotalBs(item, rates), { iva: true }) - listItemSubtotalBs(item, rates);
+}
+
 /** Evaluador aritmético seguro para la calculadora (+ − × ÷ y paréntesis). */
 export function evalExpression(expr) {
   const clean = String(expr)
