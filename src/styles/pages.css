@@ -1638,6 +1638,11 @@
   color: var(--euro-ink);
 }
 
+.wallet-method--binance {
+  background: var(--usdt-bg);
+  color: var(--usdt-ink);
+}
+
 .wallet-method--transfer {
   background: var(--propia-bg);
   color: var(--propia-ink);
@@ -1686,6 +1691,27 @@
   --bucket-color: var(--bcv-dot);
 }
 
+.wallet-bucket--general {
+  --bucket-color: var(--outline);
+}
+
+.wallet-bucket.wallet-bucket--general {
+  border-style: dashed;
+}
+
+.wallet-bucket__tag {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
 .wallet-bucket {
   display: flex;
   flex-direction: column;
@@ -1706,8 +1732,9 @@
 
 .wallet-bucket__title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 4px 7px;
   min-width: 0;
 }
 
@@ -2020,7 +2047,7 @@
 
 .wallet-method-pick {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
   gap: var(--gutter-sm);
 }
 
@@ -2069,6 +2096,11 @@
 .wallet-method-card--bpay .wallet-method-card__icon {
   background: var(--euro-bg);
   color: var(--euro-ink);
+}
+
+.wallet-method-card--binance .wallet-method-card__icon {
+  background: var(--usdt-bg);
+  color: var(--usdt-ink);
 }
 
 .wallet-method-card__text {
@@ -2254,7 +2286,55 @@
   color: var(--text);
 }
 
-/* Reparto del ingreso entre subdivisiones */
+/* Reparto opcional del ingreso entre subdivisiones */
+.wallet-split-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-md);
+  padding: 10px var(--gutter-md);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-inset);
+}
+
+.wallet-split-option__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wallet-split-option__text small {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.wallet-split-option .view-switch {
+  margin-top: 0;
+}
+
+.wallet-general-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--gutter-md);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-inset);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 500;
+}
+
+.wallet-general-note .icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
 .wallet-split {
   display: flex;
   flex-direction: column;

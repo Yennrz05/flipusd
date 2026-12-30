@@ -7,6 +7,8 @@ import { useApp } from '../context/AppContext';
 import { useDialog } from '../context/DialogContext';
 import { fmtDateFull, fmtNum } from '../utils/format';
 import {
+  GENERAL_BUCKET_ID,
+  getWalletAccounts,
   getWalletSummary,
   sortWalletMovements,
   toCents,
@@ -19,14 +21,16 @@ const BUCKET_TONES = 5;
 const KIND_META = {
   compra: { label: 'Compra', icon: 'download', confirm: 'compra' },
   bpay: { label: 'BPay', icon: 'receipt', confirm: 'BPay' },
+  binance: { label: 'Binance', icon: 'wallet', confirm: 'Binance' },
   transfer: { label: 'Transferencia', icon: 'exchange', confirm: 'transferencia' },
   withdraw: { label: 'Retiro', icon: 'upload', confirm: 'retiro' },
 };
 
 /**
- * Cartera USDT: saldo total, subdivisiones con saldo propio, ingresos por
- * Compra o BPay (repartibles entre subdivisiones), transferencias, retiros e
- * historial. Todos los montos muestran su equivalente en Bs (USDT) y Bs (BCV).
+ * Cartera USDT: saldo total, saldo general sin subdividir, subdivisiones con
+ * saldo propio, ingresos por Compra, BPay o Binance (repartibles o no entre
+ * subdivisiones), transferencias, retiros e historial. Todos los montos
+ * muestran su equivalente en Bs (USDT) y Bs (BCV).
  */
 export default function WalletPage({ showToast }) {
   const dialog = useDialog();
@@ -57,12 +61,18 @@ export default function WalletPage({ showToast }) {
   const usdtRate = Number(rates?.usdt) || 0;
   const bcvRate = Number(rates?.bcv) || 0;
   const total = summary.total;
+  const general = summary.general ?? 0;
+  const generalCents = toCents(general);
   const hasBuckets = wallet.buckets.length > 0;
-  const firstFunded = wallet.buckets.find(
-    (bucket) => toCents(summary.balances[bucket.id] ?? 0) > 0,
+  const hasGeneral = generalCents > 0;
+  const accounts = useMemo(() => getWalletAccounts(wallet), [wallet]);
+  const fundedAccounts = useMemo(
+    () => accounts.filter((account) => toCents(summary.balances[account.id] ?? 0) > 0),
+    [accounts, summary],
   );
-  const canWithdraw = Boolean(firstFunded);
-  const canTransfer = Boolean(firstFunded) && wallet.buckets.length > 1;
+  const firstFunded = fundedAccounts[0] ?? null;
+  const canWithdraw = fundedAccounts.length > 0;
+  const canTransfer = fundedAccounts.length > 0 && accounts.length > 1;
 
   const createBucket = async () => {
     const value = await dialog.prompt({
@@ -129,12 +139,12 @@ export default function WalletPage({ showToast }) {
       movements: wallet.movements.filter((entry) => entry.id !== movement.id),
     };
     if (walletHasNegativeBalance(nextWallet)) {
-      showToast?.('No se puede eliminar: el saldo de una subdivisión quedaría negativo');
+      showToast?.('No se puede eliminar: algún saldo quedaría negativo');
       return;
     }
     const ok = await dialog.confirm({
       title: 'Eliminar movimiento',
-      message: `¿Eliminar este movimiento de ${meta.confirm}? El saldo de las subdivisiones se recalculará.`,
+      message: `¿Eliminar este movimiento de ${meta.confirm}? El saldo de la cartera se recalculará.`,
       confirmLabel: 'Eliminar',
       danger: true,
     });
@@ -147,14 +157,14 @@ export default function WalletPage({ showToast }) {
     showToast?.('Movimiento eliminado');
   };
 
-  const transferHint = !hasBuckets
-    ? 'Crea primero una subdivisión'
-    : wallet.buckets.length < 2
-      ? 'Crea otra subdivisión para transferir'
+  const transferHint =
+    accounts.length < 2
+      ? 'Crea una subdivisión para transferir'
       : !canTransfer
         ? 'No hay saldo disponible para transferir'
         : undefined;
   const withdrawHint = !canWithdraw ? 'No hay saldo disponible para retirar' : undefined;
+  const canSplitGeneral = hasGeneral && hasBuckets;
 
   return (
     <>
@@ -171,8 +181,6 @@ export default function WalletPage({ showToast }) {
               type="button"
               className="btn btn--primary"
               onClick={() => setIncomeOpen(true)}
-              disabled={!hasBuckets}
-              title={!hasBuckets ? 'Crea primero una subdivisión' : undefined}
             >
               <Icon name="add" size={17} />
               <span>Registrar ingreso</span>
@@ -243,11 +251,13 @@ export default function WalletPage({ showToast }) {
                 {hasBuckets
                   ? `${wallet.buckets.length} ${
                       wallet.buckets.length === 1 ? 'subdivisión' : 'subdivisiones'
-                    } · así se reparte tu saldo`
-                  : 'Crea una subdivisión para empezar a organizar tu saldo'}
+                    }${hasGeneral ? ' + saldo general' : ''} · así se reparte tu saldo`
+                  : hasGeneral
+                    ? 'Tu saldo está en el saldo general, sin subdividir'
+                    : 'Crea una subdivisión para empezar a organizar tu saldo'}
               </span>
             </div>
-            {hasBuckets ? (
+            {hasBuckets || hasGeneral ? (
               <button type="button" className="btn btn--soft" onClick={createBucket}>
                 <Icon name="add" size={16} />
                 <span>Nueva subdivisión</span>
@@ -255,8 +265,65 @@ export default function WalletPage({ showToast }) {
             ) : null}
           </div>
 
-          {hasBuckets ? (
+          {hasBuckets || hasGeneral ? (
             <div className="wallet-buckets">
+              <article className="wallet-bucket wallet-bucket--general">
+                <div className="wallet-bucket__top">
+                  <div className="wallet-bucket__title">
+                    <span className="wallet-bucket__dot" aria-hidden="true" />
+                    <h3 className="wallet-bucket__name">Saldo general</h3>
+                    <span className="wallet-bucket__tag">Sin subdividir</span>
+                  </div>
+                </div>
+
+                <div className="wallet-bucket__amount num">
+                  {fmtNum(general)} <span>USDT</span>
+                </div>
+                <WalletEquivalents amount={general} rates={rates} />
+
+                <div className="wallet-bucket__foot">
+                  <span className="wallet-bucket__pct num">
+                    {fmtNum(total > 0 ? (general / total) * 100 : 0, 0)}% del total
+                  </span>
+                  <div className="wallet-bucket__quick">
+                    <button
+                      type="button"
+                      className="wallet-link-btn"
+                      disabled={!canSplitGeneral}
+                      title={
+                        !hasBuckets
+                          ? 'Crea una subdivisión para repartir tu saldo'
+                          : !hasGeneral
+                            ? 'Sin saldo para subdividir'
+                            : undefined
+                      }
+                      onClick={() =>
+                        setMove({
+                          mode: 'transfer',
+                          bucketId: GENERAL_BUCKET_ID,
+                          intent: 'split',
+                        })
+                      }
+                    >
+                      <Icon name="split" size={13} />
+                      <span>Subdividir</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="wallet-link-btn"
+                      disabled={!hasGeneral}
+                      title={!hasGeneral ? 'Sin saldo para retirar' : undefined}
+                      onClick={() =>
+                        setMove({ mode: 'withdraw', bucketId: GENERAL_BUCKET_ID })
+                      }
+                    >
+                      <Icon name="upload" size={13} />
+                      <span>Retirar</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+
               {wallet.buckets.map((bucket) => {
                 const balance = summary.balances[bucket.id] ?? 0;
                 const pct = total > 0 ? (balance / total) * 100 : 0;
@@ -336,10 +403,10 @@ export default function WalletPage({ showToast }) {
               <div className="wallet-onboarding__icon" aria-hidden="true">
                 <Icon name="wallet" size={26} />
               </div>
-              <h3 className="t-title">Empieza creando una subdivisión</h3>
+              <h3 className="t-title">Empieza con tu saldo general</h3>
               <p className="t-body t-muted">
-                Por ejemplo: Ahorro, Gastos o un proyecto. Después registra tus ingresos y
-                repártelos entre ellas.
+                Registra el USDT que ya tienes, por ejemplo en Binance, sin marcarlo como compra.
+                Después puedes crear subdivisiones como Ahorro o Gastos y repartirlo cuando quieras.
               </p>
               <button type="button" className="btn btn--primary" onClick={createBucket}>
                 <Icon name="add" size={17} />
@@ -358,7 +425,7 @@ export default function WalletPage({ showToast }) {
                   ? `${movements.length} ${
                       movements.length === 1 ? 'movimiento' : 'movimientos'
                     } · del más reciente al más antiguo`
-                  : 'Aquí verás compras, BPay, transferencias y retiros'}
+                  : 'Aquí verás compras, BPay, Binance, transferencias y retiros'}
               </span>
             </div>
           </div>
@@ -440,12 +507,17 @@ export default function WalletPage({ showToast }) {
                       <div className="wallet-alloc">
                         <div className="wallet-alloc__title">Reparto del ingreso</div>
                         {movement.allocations.map((alloc) => {
-                          const bucket = bucketById.get(alloc.bucketId);
-                          const toneIndex = toneByBucket.get(alloc.bucketId) ?? 0;
+                          const isGeneral = alloc.bucketId === GENERAL_BUCKET_ID;
+                          const bucket = isGeneral
+                            ? { name: 'Saldo general' }
+                            : bucketById.get(alloc.bucketId);
+                          const tone = isGeneral
+                            ? 'general'
+                            : `${toneByBucket.get(alloc.bucketId) ?? 0}`;
                           return (
                             <div
                               key={alloc.bucketId}
-                              className={`wallet-alloc__row wallet-bucket--${toneIndex}`}
+                              className={`wallet-alloc__row wallet-bucket--${tone}`}
                             >
                               <div className="wallet-alloc__head">
                                 <span className="wallet-alloc__bucket">
@@ -482,8 +554,8 @@ export default function WalletPage({ showToast }) {
               <div>
                 <strong>Sin movimientos todavía</strong>
                 <p>
-                  Registra una compra de USDT o un ingreso por BPay para ver aquí su reparto y
-                  sus equivalencias.
+                  Registra una compra, un ingreso por BPay o tu saldo de Binance para ver aquí su
+                  reparto y sus equivalencias.
                 </p>
               </div>
             </div>
@@ -501,6 +573,7 @@ export default function WalletPage({ showToast }) {
         <MoveModal
           mode={move.mode}
           initialBucketId={move.bucketId}
+          intent={move.intent}
           onClose={() => setMove(null)}
           onSaved={(message) => showToast?.(message)}
         />
@@ -511,5 +584,6 @@ export default function WalletPage({ showToast }) {
 
 function sourceIdLabel(bucketById, bucketId) {
   if (!bucketId) return '—';
+  if (bucketId === GENERAL_BUCKET_ID) return 'Saldo general';
   return bucketById.get(bucketId)?.name ?? 'Subdivisión';
 }

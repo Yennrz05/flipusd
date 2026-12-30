@@ -4,7 +4,7 @@ import Icon from '../Icon';
 import NumInput from '../NumInput';
 import { useApp } from '../../context/AppContext';
 import { dayKey, fmtNum } from '../../utils/format';
-import { fromCents, roundMoney, toCents } from '../../utils/wallet';
+import { fromCents, GENERAL_BUCKET_ID, roundMoney, toCents } from '../../utils/wallet';
 
 const METHODS = [
   {
@@ -19,25 +19,44 @@ const METHODS = [
     description: 'Ingreso directo en USDT',
     icon: 'receipt',
   },
+  {
+    key: 'binance',
+    label: 'Binance',
+    description: 'Saldo actual, sin precio de compra',
+    icon: 'wallet',
+  },
 ];
+
+const NOTE_PLACEHOLDER = {
+  compra: 'Ej. Compra P2P para ahorro',
+  bpay: 'Ej. BPay 4589 · pago de cliente',
+  binance: 'Ej. Saldo que ya tenía en Binance',
+};
+
+const SAVED_MESSAGE = {
+  compra: 'Compra registrada',
+  bpay: 'Ingreso por BPay registrado',
+  binance: 'Saldo de Binance registrado',
+};
 
 /**
  * Registro de ingreso en la Cartera USDT:
  * - Compra: monto en USDT + precio por USDT (precargado con la tasa USDT actual).
  * - BPay: ingreso directo en USDT con referencia o nota opcional.
- * En ambos casos el ingreso se puede repartir entre varias subdivisiones.
+ * - Binance: saldo actual que ya se tiene, sin datos de compra.
+ * Por defecto todo queda en el saldo general; repartir entre subdivisiones es opcional.
  */
 export default function IncomeModal({ onClose, onSaved }) {
   const { rates, wallet, addWalletIncome } = useApp();
   const buckets = wallet.buckets;
-  const singleBucket = buckets.length === 1 ? buckets[0] : null;
 
   const [method, setMethod] = useState('compra');
   const [amount, setAmount] = useState(0);
   const [price, setPrice] = useState(() => roundMoney(rates?.usdt || 0));
   const [date, setDate] = useState(() => dayKey());
   const [note, setNote] = useState('');
-  const [autoAllocate, setAutoAllocate] = useState(true);
+  const [split, setSplit] = useState(false);
+  const [autoFill, setAutoFill] = useState(true);
   const [rows, setRows] = useState(() =>
     buckets.length
       ? [{ key: 'alloc-0', bucketId: buckets[0].id, amount: 0 }]
@@ -52,26 +71,23 @@ export default function IncomeModal({ onClose, onSaved }) {
   const priceValue = Math.max(0, roundMoney(price));
   const totalPaid = roundMoney(amountValue * priceValue);
 
-  const allocatedCents = singleBucket
-    ? amountCents
-    : rows.reduce((sum, row) => sum + Math.max(0, toCents(row.amount)), 0);
+  const allocatedCents = split
+    ? rows.reduce((sum, row) => sum + Math.max(0, toCents(row.amount)), 0)
+    : 0;
   const remainingCents = amountCents - allocatedCents;
   const remainingAbs = fromCents(Math.abs(remainingCents));
   const isOver = remainingCents < 0;
   const allRowsPositive = rows.length > 0 && rows.every((row) => toCents(row.amount) > 0);
-  const isExact =
-    amountCents > 0 &&
-    remainingCents === 0 &&
-    (Boolean(singleBucket) || allRowsPositive);
+  const isExact = amountCents > 0 && split && remainingCents === 0 && allRowsPositive;
 
   const usedBucketIds = useMemo(() => new Set(rows.map((row) => row.bucketId)), [rows]);
   const nextFreeBucket = buckets.find((bucket) => !usedBucketIds.has(bucket.id)) ?? null;
-  const canAddRow = !singleBucket && Boolean(nextFreeBucket) && rows.length > 0;
+  const canAddRow = Boolean(nextFreeBucket) && rows.length > 0;
 
   const changeAmount = (next) => {
     setAmount(next);
     setError('');
-    if (autoAllocate && rows.length === 1) {
+    if (autoFill && rows.length === 1) {
       setRows((prev) =>
         prev.length === 1 ? [{ ...prev[0], amount: Math.max(0, Number(next) || 0) }] : prev,
       );
@@ -83,9 +99,24 @@ export default function IncomeModal({ onClose, onSaved }) {
     setError('');
   };
 
+  const toggleSplit = (next) => {
+    setSplit(next);
+    setError('');
+    if (!next || !buckets.length) return;
+    if (!rows.length) {
+      setAutoFill(true);
+      setRows([{ key: 'alloc-0', bucketId: buckets[0].id, amount: amountValue }]);
+      return;
+    }
+    if (rows.length === 1 && toCents(rows[0].amount) === 0) {
+      setAutoFill(true);
+      setRows([{ ...rows[0], amount: amountValue }]);
+    }
+  };
+
   const addRow = () => {
     if (!canAddRow || !nextFreeBucket) return;
-    setAutoAllocate(false);
+    setAutoFill(false);
     rowKeyRef.current += 1;
     setRows((prev) => [
       ...prev,
@@ -102,6 +133,7 @@ export default function IncomeModal({ onClose, onSaved }) {
 
   const fillSingleRow = () => {
     if (rows.length !== 1) return;
+    setAutoFill(true);
     updateRow(rows[0].key, { amount: amountValue });
   };
 
@@ -112,10 +144,6 @@ export default function IncomeModal({ onClose, onSaved }) {
 
   const submit = () => {
     setError('');
-    if (!buckets.length) {
-      setError('Crea primero una subdivisión para asignar el ingreso.');
-      return;
-    }
     if (amountCents <= 0) {
       setError('Escribe un monto mayor a 0 USDT.');
       return;
@@ -129,28 +157,18 @@ export default function IncomeModal({ onClose, onSaved }) {
       return;
     }
 
-    let allocations;
-    if (singleBucket) {
-      allocations = [{ bucketId: singleBucket.id, amount: amountValue }];
-    } else {
+    let allocations = [];
+    if (split) {
       if (!rows.length) {
-        setError('Asigna el ingreso a por lo menos una subdivisión.');
+        setError('Elige una subdivisión para repartir el ingreso.');
         return;
       }
       if (!allRowsPositive) {
         setError('Cada subdivisión del reparto debe tener un monto mayor a 0 USDT.');
         return;
       }
-      if (remainingCents > 0) {
-        setError(
-          `Falta asignar ${fmtNum(fromCents(remainingCents))} USDT para completar el reparto.`,
-        );
-        return;
-      }
-      if (remainingCents < 0) {
-        setError(
-          `El reparto excede el ingreso en ${fmtNum(fromCents(-remainingCents))} USDT.`,
-        );
+      if (isOver) {
+        setError(`El reparto excede el ingreso en ${fmtNum(fromCents(-remainingCents))} USDT.`);
         return;
       }
       const rowBucketIds = new Set(rows.map((row) => row.bucketId));
@@ -162,6 +180,12 @@ export default function IncomeModal({ onClose, onSaved }) {
         bucketId: row.bucketId,
         amount: roundMoney(row.amount),
       }));
+      if (remainingCents > 0) {
+        allocations.push({
+          bucketId: GENERAL_BUCKET_ID,
+          amount: fromCents(remainingCents),
+        });
+      }
     }
 
     const result = addWalletIncome({
@@ -176,7 +200,7 @@ export default function IncomeModal({ onClose, onSaved }) {
       setError(result.error || 'No se pudo registrar el ingreso.');
       return;
     }
-    onSaved?.(method === 'compra' ? 'Compra registrada' : 'Ingreso por BPay registrado');
+    onSaved?.(SAVED_MESSAGE[method] ?? 'Ingreso registrado');
     onClose?.();
   };
 
@@ -187,9 +211,9 @@ export default function IncomeModal({ onClose, onSaved }) {
         ? 'Excede el ingreso por'
         : isExact
           ? 'Reparto completo'
-          : remainingCents === 0
-            ? 'Sin monto asignado'
-            : 'Falta por asignar';
+          : 'Queda sin subdividir';
+
+  const amountLabel = method === 'binance' ? 'Monto actual en Binance' : 'Monto del ingreso';
 
   return (
     <Modal
@@ -201,12 +225,7 @@ export default function IncomeModal({ onClose, onSaved }) {
           <button type="button" className="btn btn--soft btn--block" onClick={onClose}>
             Cancelar
           </button>
-          <button
-            type="button"
-            className="btn btn--primary btn--block"
-            onClick={submit}
-            disabled={!buckets.length}
-          >
+          <button type="button" className="btn btn--primary btn--block" onClick={submit}>
             Guardar ingreso
           </button>
         </>
@@ -247,7 +266,7 @@ export default function IncomeModal({ onClose, onSaved }) {
       <div className="modal-row">
         <div className="field" style={{ flex: '1 1 190px' }}>
           <label className="field__label" htmlFor="wallet-income-amount">
-            Monto del ingreso
+            {amountLabel}
           </label>
           <NumInput
             id="wallet-income-amount"
@@ -316,20 +335,33 @@ export default function IncomeModal({ onClose, onSaved }) {
         </div>
       ) : null}
 
-      {/* 4. Reparto entre subdivisiones */}
-      {singleBucket ? (
-        <div className="wallet-single-assign">
-          <span className="wallet-single-assign__icon" aria-hidden="true">
-            <Icon name="wallet" size={18} />
-          </span>
-          <div>
-            <span className="field__label">Subdivisión</span>
-            <p className="t-body">
-              El ingreso se asignará a <strong>{singleBucket.name}</strong>.
-            </p>
+      {/* 4. Reparto opcional entre subdivisiones */}
+      {buckets.length ? (
+        <div className="wallet-split-option">
+          <div className="wallet-split-option__text">
+            <span className="field__label">Repartir en subdivisiones</span>
+            <small>
+              {split
+                ? 'Asigna montos a las subdivisiones que quieras. El resto queda en el saldo general.'
+                : 'Opcional. Si no repartes, todo queda en el saldo general.'}
+            </small>
           </div>
+          <span className="view-switch">
+            <input
+              id="wallet-income-split"
+              type="checkbox"
+              checked={split}
+              onChange={(e) => toggleSplit(e.target.checked)}
+              aria-label="Repartir en subdivisiones"
+            />
+            <span className="view-switch__track" aria-hidden="true">
+              <span className="view-switch__thumb" />
+            </span>
+          </span>
         </div>
-      ) : (
+      ) : null}
+
+      {split && buckets.length ? (
         <div className="wallet-split">
           <div className="wallet-split__head">
             <span className="field__label">Subdivisiones</span>
@@ -381,7 +413,7 @@ export default function IncomeModal({ onClose, onSaved }) {
                     <NumInput
                       value={row.amount}
                       onChange={(next) => {
-                        setAutoAllocate(false);
+                        setAutoFill(false);
                         updateRow(row.key, { amount: next });
                       }}
                       unit="USDT"
@@ -423,6 +455,15 @@ export default function IncomeModal({ onClose, onSaved }) {
             ) : null}
           </div>
         </div>
+      ) : (
+        <div className="wallet-general-note">
+          <Icon name="wallet" size={18} />
+          <span>
+            {buckets.length
+              ? 'El ingreso completo se guardará en el saldo general de la cartera. Podrás subdividirlo después.'
+              : 'Se guardará en el saldo general de la cartera. Puedes crear subdivisiones y repartirlo después.'}
+          </span>
+        </div>
       )}
 
       {/* 5. Nota / referencia */}
@@ -436,11 +477,7 @@ export default function IncomeModal({ onClose, onSaved }) {
           value={note}
           maxLength={240}
           onChange={(e) => setNote(e.target.value)}
-          placeholder={
-            method === 'bpay'
-              ? 'Ej. BPay 4589 · pago de cliente'
-              : 'Ej. Compra P2P para ahorro'
-          }
+          placeholder={NOTE_PLACEHOLDER[method] ?? NOTE_PLACEHOLDER.compra}
         />
       </div>
 

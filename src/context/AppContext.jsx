@@ -13,6 +13,8 @@ import { isBcvUpdateWindow, vetDayKey } from '../utils/vet';
 import { dayKey, fmtNum } from '../utils/format';
 import {
   fromCents,
+  GENERAL_BUCKET_ID,
+  getWalletAccounts,
   getWalletSummary,
   roundMoney,
   toCents,
@@ -294,6 +296,7 @@ function normalizeWallet(raw) {
   for (const entry of rawBuckets) {
     if (!isObject(entry)) continue;
     let id = asStringId(entry.id) ?? uid('bucket');
+    if (id === GENERAL_BUCKET_ID) id = uid('bucket');
     while (usedBucketIds.has(id)) id = uid('bucket');
     usedBucketIds.add(id);
     const name =
@@ -303,6 +306,7 @@ function normalizeWallet(raw) {
     buckets.push({ id, name, createdAt: asIsoDate(entry.createdAt, now) });
   }
   const bucketIds = new Set(buckets.map((bucket) => bucket.id));
+  const isKnownAccount = (id) => id === GENERAL_BUCKET_ID || bucketIds.has(id);
 
   const movements = [];
   const usedMovementIds = new Set();
@@ -316,22 +320,34 @@ function normalizeWallet(raw) {
     const createdAt = asIsoDate(entry.createdAt, `${date}T12:00:00.000Z`);
 
     if (entry.type === 'income') {
-      const method = entry.method === 'bpay' ? 'bpay' : entry.method === 'compra' ? 'compra' : null;
+      const method =
+        entry.method === 'bpay'
+          ? 'bpay'
+          : entry.method === 'compra'
+            ? 'compra'
+            : entry.method === 'binance'
+              ? 'binance'
+              : null;
       if (!method) continue;
       const rawAllocations = Array.isArray(entry.allocations) ? entry.allocations : [];
       const merged = new Map();
       for (const alloc of rawAllocations) {
         if (!isObject(alloc)) continue;
         const bucketId = asStringId(alloc.bucketId);
-        if (!bucketId || !bucketIds.has(bucketId)) continue;
+        if (!bucketId || !isKnownAccount(bucketId)) continue;
         const cents = toCents(alloc.amount);
         if (cents <= 0) continue;
         merged.set(bucketId, (merged.get(bucketId) ?? 0) + cents);
       }
-      const allocations = [...merged.entries()].map(([bucketId, cents]) => ({
-        bucketId,
-        amount: fromCents(cents),
-      }));
+      const allocations = [...merged.entries()]
+        .map(([bucketId, cents]) => ({
+          bucketId,
+          amount: fromCents(cents),
+        }))
+        .sort(
+          (a, b) =>
+            Number(a.bucketId === GENERAL_BUCKET_ID) - Number(b.bucketId === GENERAL_BUCKET_ID),
+        );
       const totalCents = [...merged.values()].reduce((sum, cents) => sum + cents, 0);
       if (totalCents <= 0) continue;
       const amount = fromCents(totalCents);
@@ -354,7 +370,7 @@ function normalizeWallet(raw) {
       const toBucketId = asStringId(entry.toBucketId);
       const amount = roundMoney(entry.amount);
       if (!fromBucketId || !toBucketId || fromBucketId === toBucketId) continue;
-      if (!bucketIds.has(fromBucketId) || !bucketIds.has(toBucketId)) continue;
+      if (!isKnownAccount(fromBucketId) || !isKnownAccount(toBucketId)) continue;
       if (toCents(amount) <= 0) continue;
       movements.push({
         id,
@@ -370,7 +386,7 @@ function normalizeWallet(raw) {
     } else if (entry.type === 'withdraw') {
       const bucketId = asStringId(entry.bucketId);
       const amount = roundMoney(entry.amount);
-      if (!bucketId || !bucketIds.has(bucketId) || toCents(amount) <= 0) continue;
+      if (!bucketId || !isKnownAccount(bucketId) || toCents(amount) <= 0) continue;
       movements.push({ id, type: 'withdraw', amount, bucketId, date, note, createdAt });
       usedMovementIds.add(id);
     }
@@ -909,11 +925,14 @@ export function AppProvider({ children }) {
 
   const addWalletIncome = useCallback((payload) => {
     const wallet = stateRef.current.wallet;
-    if (!wallet.buckets.length) {
-      return { ok: false, error: 'Crea primero una subdivisión para asignar el ingreso.' };
-    }
     const method =
-      payload?.method === 'bpay' ? 'bpay' : payload?.method === 'compra' ? 'compra' : null;
+      payload?.method === 'bpay'
+        ? 'bpay'
+        : payload?.method === 'compra'
+          ? 'compra'
+          : payload?.method === 'binance'
+            ? 'binance'
+            : null;
     if (!method) return { ok: false, error: 'Selecciona el método del ingreso.' };
 
     const amountCents = toCents(payload?.amount);
@@ -923,20 +942,24 @@ export function AppProvider({ children }) {
     const rawAllocations = Array.isArray(payload?.allocations) ? payload.allocations : [];
     for (const alloc of rawAllocations) {
       if (!alloc) continue;
-      const bucket = wallet.buckets.find((entry) => entry.id === alloc.bucketId);
-      if (!bucket) return { ok: false, error: 'Una subdivisión del reparto ya no existe.' };
+      const bucketId = alloc.bucketId;
+      if (bucketId !== GENERAL_BUCKET_ID && !wallet.buckets.some((entry) => entry.id === bucketId)) {
+        return { ok: false, error: 'Una subdivisión del reparto ya no existe.' };
+      }
       const cents = toCents(alloc.amount);
       if (cents <= 0) {
         return { ok: false, error: 'Cada subdivisión del reparto debe tener un monto mayor a 0 USDT.' };
       }
-      merged.set(bucket.id, (merged.get(bucket.id) ?? 0) + cents);
-    }
-    if (!merged.size) {
-      return { ok: false, error: 'Asigna el ingreso a por lo menos una subdivisión.' };
+      merged.set(bucketId, (merged.get(bucketId) ?? 0) + cents);
     }
     const allocatedCents = [...merged.values()].reduce((sum, cents) => sum + cents, 0);
-    if (allocatedCents !== amountCents) {
-      return { ok: false, error: 'El reparto debe sumar exactamente el monto del ingreso.' };
+    if (allocatedCents > amountCents) {
+      return { ok: false, error: 'El reparto no puede superar el monto del ingreso.' };
+    }
+    // Lo que no se reparte entre subdivisiones queda en el saldo general.
+    const generalCents = amountCents - allocatedCents;
+    if (generalCents > 0) {
+      merged.set(GENERAL_BUCKET_ID, (merged.get(GENERAL_BUCKET_ID) ?? 0) + generalCents);
     }
 
     let price = null;
@@ -951,6 +974,15 @@ export function AppProvider({ children }) {
     }
 
     const amount = fromCents(amountCents);
+    const allocations = [...merged.entries()]
+      .map(([bucketId, cents]) => ({
+        bucketId,
+        amount: fromCents(cents),
+      }))
+      .sort(
+        (a, b) =>
+          Number(a.bucketId === GENERAL_BUCKET_ID) - Number(b.bucketId === GENERAL_BUCKET_ID),
+      );
     const movement = {
       id: uid('mov'),
       type: 'income',
@@ -961,10 +993,7 @@ export function AppProvider({ children }) {
       date: asDateKey(payload?.date) ?? dayKey(),
       note: typeof payload?.note === 'string' ? payload.note.trim().slice(0, 240) : '',
       createdAt: new Date().toISOString(),
-      allocations: [...merged.entries()].map(([bucketId, cents]) => ({
-        bucketId,
-        amount: fromCents(cents),
-      })),
+      allocations,
     };
     setState((s) => ({
       ...s,
@@ -975,11 +1004,12 @@ export function AppProvider({ children }) {
 
   const addWalletTransfer = useCallback((payload) => {
     const wallet = stateRef.current.wallet;
-    const from = wallet.buckets.find((bucket) => bucket.id === payload?.fromBucketId);
-    const to = wallet.buckets.find((bucket) => bucket.id === payload?.toBucketId);
-    if (!from || !to) return { ok: false, error: 'Selecciona subdivisiones válidas.' };
+    const accounts = getWalletAccounts(wallet);
+    const from = accounts.find((bucket) => bucket.id === payload?.fromBucketId);
+    const to = accounts.find((bucket) => bucket.id === payload?.toBucketId);
+    if (!from || !to) return { ok: false, error: 'Selecciona cuentas válidas.' };
     if (from.id === to.id) {
-      return { ok: false, error: 'Elige una subdivisión de destino distinta.' };
+      return { ok: false, error: 'Elige un destino distinto.' };
     }
     const amountCents = toCents(payload?.amount);
     if (amountCents <= 0) return { ok: false, error: 'El monto debe ser mayor a 0 USDT.' };
@@ -1010,8 +1040,8 @@ export function AppProvider({ children }) {
 
   const addWalletWithdraw = useCallback((payload) => {
     const wallet = stateRef.current.wallet;
-    const bucket = wallet.buckets.find((entry) => entry.id === payload?.bucketId);
-    if (!bucket) return { ok: false, error: 'Selecciona una subdivisión válida.' };
+    const bucket = getWalletAccounts(wallet).find((entry) => entry.id === payload?.bucketId);
+    if (!bucket) return { ok: false, error: 'Selecciona una cuenta válida.' };
     const amountCents = toCents(payload?.amount);
     if (amountCents <= 0) return { ok: false, error: 'El monto debe ser mayor a 0 USDT.' };
     const summary = getWalletSummary(wallet);
@@ -1050,7 +1080,7 @@ export function AppProvider({ children }) {
       return {
         ok: false,
         error:
-          'No se puede eliminar: el saldo de una subdivisión quedaría negativo. Ajusta o elimina primero los movimientos posteriores.',
+          'No se puede eliminar: algún saldo quedaría negativo. Ajusta o elimina primero los movimientos posteriores.',
       };
     }
     setState((s) => ({

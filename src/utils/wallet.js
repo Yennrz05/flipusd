@@ -25,9 +25,22 @@ function hasOwn(obj, key) {
   return Object.prototype.hasOwnProperty.call(obj, key);
 }
 
-/** Saldos por subdivisión expresados en céntimos (enteros) para sumar sin errores. */
+/** Cuenta virtual para el USDT que está en la billetera sin subdividir. */
+export const GENERAL_BUCKET_ID = 'general';
+export const GENERAL_BUCKET_NAME = 'Saldo general';
+
+/** Cuentas de la cartera: saldo general + subdivisiones creadas por el usuario. */
+export function getWalletAccounts(wallet) {
+  const buckets = Array.isArray(wallet?.buckets) ? wallet.buckets : [];
+  return [
+    { id: GENERAL_BUCKET_ID, name: GENERAL_BUCKET_NAME, general: true },
+    ...buckets,
+  ];
+}
+
+/** Saldos por cuenta expresados en céntimos (enteros) para sumar sin errores. */
 export function walletBalanceCents(wallet) {
-  const balances = {};
+  const balances = { [GENERAL_BUCKET_ID]: 0 };
   const buckets = Array.isArray(wallet?.buckets) ? wallet.buckets : [];
   for (const bucket of buckets) balances[bucket.id] = 0;
 
@@ -61,22 +74,23 @@ export function getWalletSummary(wallet) {
   const buckets = Array.isArray(wallet?.buckets) ? wallet.buckets : [];
   const movements = Array.isArray(wallet?.movements) ? wallet.movements : [];
   const centsByBucket = walletBalanceCents(wallet);
-  const knownBuckets = new Set(buckets.map((bucket) => bucket.id));
+  const knownAccounts = new Set([GENERAL_BUCKET_ID, ...buckets.map((bucket) => bucket.id)]);
 
-  const balances = {};
-  let totalCents = 0;
+  const generalCents = centsByBucket[GENERAL_BUCKET_ID] ?? 0;
+  const balances = { [GENERAL_BUCKET_ID]: fromCents(generalCents) };
+  let totalCents = generalCents;
   for (const bucket of buckets) {
     const cents = centsByBucket[bucket.id] ?? 0;
     balances[bucket.id] = fromCents(cents);
     totalCents += cents;
   }
 
-  const incomeCents = { compra: 0, bpay: 0 };
+  const incomeCents = { compra: 0, bpay: 0, binance: 0 };
   for (const movement of movements) {
     if (!movement || movement.type !== 'income' || !Array.isArray(movement.allocations)) continue;
     if (!hasOwn(incomeCents, movement.method)) continue;
     for (const alloc of movement.allocations) {
-      if (alloc && knownBuckets.has(alloc.bucketId)) {
+      if (alloc && knownAccounts.has(alloc.bucketId)) {
         incomeCents[movement.method] += toCents(alloc.amount);
       }
     }
@@ -84,10 +98,12 @@ export function getWalletSummary(wallet) {
 
   return {
     balances,
+    general: fromCents(generalCents),
     total: fromCents(totalCents),
     incomeByMethod: {
       compra: fromCents(incomeCents.compra),
       bpay: fromCents(incomeCents.bpay),
+      binance: fromCents(incomeCents.binance),
     },
   };
 }

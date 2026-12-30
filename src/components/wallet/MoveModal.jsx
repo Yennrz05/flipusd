@@ -3,30 +3,38 @@ import Modal from '../Modal';
 import NumInput from '../NumInput';
 import { useApp } from '../../context/AppContext';
 import { dayKey, fmtNum } from '../../utils/format';
-import { getWalletSummary, roundMoney, toCents } from '../../utils/wallet';
+import { getWalletAccounts, getWalletSummary, roundMoney, toCents } from '../../utils/wallet';
 import { WalletAmount, WalletEquivalents } from './WalletAmount';
 
 /**
- * Transferencia entre subdivisiones (no cambia el total) o retiro/egreso
- * desde una subdivisión específica.
+ * Transferencia entre el saldo general y las subdivisiones (no cambia el total)
+ * o retiro/egreso desde cualquier cuenta de la cartera.
  */
-export default function MoveModal({ mode = 'transfer', initialBucketId = null, onClose, onSaved }) {
+export default function MoveModal({
+  mode = 'transfer',
+  initialBucketId = null,
+  intent = '',
+  onClose,
+  onSaved,
+}) {
   const { wallet, rates, addWalletTransfer, addWalletWithdraw } = useApp();
   const isTransfer = mode === 'transfer';
+  const isSplit = isTransfer && intent === 'split';
   const summary = useMemo(() => getWalletSummary(wallet), [wallet]);
+  const accounts = useMemo(() => getWalletAccounts(wallet), [wallet]);
 
-  const fundedBuckets = useMemo(
-    () => wallet.buckets.filter((bucket) => toCents(summary.balances[bucket.id] ?? 0) > 0),
-    [wallet.buckets, summary],
+  const fundedAccounts = useMemo(
+    () => accounts.filter((account) => toCents(summary.balances[account.id] ?? 0) > 0),
+    [accounts, summary],
   );
   const initialSource =
-    initialBucketId && fundedBuckets.some((bucket) => bucket.id === initialBucketId)
+    initialBucketId && fundedAccounts.some((account) => account.id === initialBucketId)
       ? initialBucketId
-      : (fundedBuckets[0]?.id ?? '');
+      : (fundedAccounts[0]?.id ?? '');
 
   const [sourceId, setSourceId] = useState(initialSource);
   const [targetId, setTargetId] = useState(
-    () => wallet.buckets.find((bucket) => bucket.id !== initialSource)?.id ?? '',
+    () => accounts.find((account) => account.id !== initialSource)?.id ?? '',
   );
   const [amount, setAmount] = useState(0);
   const [date, setDate] = useState(() => dayKey());
@@ -35,10 +43,10 @@ export default function MoveModal({ mode = 'transfer', initialBucketId = null, o
 
   const usdtRate = Number(rates?.usdt) || 0;
   const bcvRate = Number(rates?.bcv) || 0;
-  const sourceBucket = wallet.buckets.find((bucket) => bucket.id === sourceId) ?? null;
-  const targetOptions = wallet.buckets.filter((bucket) => bucket.id !== sourceId);
-  const targetBucket = targetOptions.find((bucket) => bucket.id === targetId) ?? null;
-  const available = sourceBucket ? Math.max(0, summary.balances[sourceBucket.id] ?? 0) : 0;
+  const sourceAccount = accounts.find((account) => account.id === sourceId) ?? null;
+  const targetOptions = accounts.filter((account) => account.id !== sourceId);
+  const targetAccount = targetOptions.find((account) => account.id === targetId) ?? null;
+  const available = sourceAccount ? Math.max(0, summary.balances[sourceAccount.id] ?? 0) : 0;
   const amountCents = Math.max(0, toCents(amount));
   const amountValue = amountCents / 100;
 
@@ -46,7 +54,7 @@ export default function MoveModal({ mode = 'transfer', initialBucketId = null, o
     setSourceId(nextId);
     setError('');
     if (nextId === targetId) {
-      const alternative = wallet.buckets.find((bucket) => bucket.id !== nextId);
+      const alternative = accounts.find((account) => account.id !== nextId);
       setTargetId(alternative?.id ?? '');
     }
   };
@@ -58,12 +66,12 @@ export default function MoveModal({ mode = 'transfer', initialBucketId = null, o
 
   const submit = () => {
     setError('');
-    if (!sourceBucket) {
-      setError('Selecciona una subdivisión válida.');
+    if (!sourceAccount) {
+      setError('Selecciona una cuenta válida.');
       return;
     }
-    if (isTransfer && (!targetBucket || targetBucket.id === sourceBucket.id)) {
-      setError('Elige una subdivisión de destino distinta.');
+    if (isTransfer && (!targetAccount || targetAccount.id === sourceAccount.id)) {
+      setError('Elige un destino distinto.');
       return;
     }
     if (amountCents <= 0) {
@@ -75,21 +83,21 @@ export default function MoveModal({ mode = 'transfer', initialBucketId = null, o
       return;
     }
     if (amountCents > toCents(available)) {
-      setError('El monto supera el saldo disponible en esta subdivisión.');
+      setError('El monto supera el saldo disponible.');
       return;
     }
 
     const result = isTransfer
       ? addWalletTransfer({
           amount: amountValue,
-          fromBucketId: sourceBucket.id,
-          toBucketId: targetBucket.id,
+          fromBucketId: sourceAccount.id,
+          toBucketId: targetAccount.id,
           date,
           note,
         })
       : addWalletWithdraw({
           amount: amountValue,
-          bucketId: sourceBucket.id,
+          bucketId: sourceAccount.id,
           date,
           note,
         });
@@ -97,14 +105,16 @@ export default function MoveModal({ mode = 'transfer', initialBucketId = null, o
       setError(result.error || 'No se pudo guardar el movimiento.');
       return;
     }
-    onSaved?.(isTransfer ? 'Transferencia registrada' : 'Retiro registrado');
+    onSaved?.(
+      isTransfer ? (isSplit ? 'Saldo subdividido' : 'Transferencia registrada') : 'Retiro registrado',
+    );
     onClose?.();
   };
 
   return (
     <Modal
-      title={isTransfer ? 'Transferir entre subdivisiones' : 'Registrar retiro'}
-      badge={isTransfer ? 'Transferencia' : 'Retiro'}
+      title={isTransfer ? (isSplit ? 'Subdividir saldo' : 'Transferir saldo') : 'Registrar retiro'}
+      badge={isTransfer ? (isSplit ? 'Subdivisión' : 'Transferencia') : 'Retiro'}
       className="wallet-sheet wallet-sheet--move"
       onClose={onClose}
       footer={
@@ -116,16 +126,16 @@ export default function MoveModal({ mode = 'transfer', initialBucketId = null, o
             type="button"
             className="btn btn--primary btn--block"
             onClick={submit}
-            disabled={!sourceBucket || (isTransfer && !targetBucket)}
+            disabled={!sourceAccount || (isTransfer && !targetAccount)}
           >
-            {isTransfer ? 'Transferir' : 'Registrar retiro'}
+            {isTransfer ? (isSplit ? 'Subdividir' : 'Transferir') : 'Registrar retiro'}
           </button>
         </>
       }
     >
       <div className="field">
         <label className="field__label" htmlFor="wallet-move-source">
-          {isTransfer ? 'Desde' : 'Subdivisión'}
+          Desde
         </label>
         <select
           id="wallet-move-source"
@@ -133,9 +143,9 @@ export default function MoveModal({ mode = 'transfer', initialBucketId = null, o
           value={sourceId}
           onChange={(e) => changeSource(e.target.value)}
         >
-          {fundedBuckets.map((bucket) => (
-            <option key={bucket.id} value={bucket.id}>
-              {bucket.name}
+          {fundedAccounts.map((account) => (
+            <option key={account.id} value={account.id}>
+              {account.name}
             </option>
           ))}
         </select>
@@ -144,30 +154,30 @@ export default function MoveModal({ mode = 'transfer', initialBucketId = null, o
       {isTransfer ? (
         <div className="field">
           <label className="field__label" htmlFor="wallet-move-target">
-            Hacia
+            {isSplit ? 'A la subdivisión' : 'Hacia'}
           </label>
           <select
             id="wallet-move-target"
             className="input"
-            value={targetBucket?.id ?? ''}
+            value={targetAccount?.id ?? ''}
             onChange={(e) => {
               setTargetId(e.target.value);
               setError('');
             }}
           >
-            {targetOptions.map((bucket) => (
-              <option key={bucket.id} value={bucket.id}>
-                {bucket.name}
+            {targetOptions.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
               </option>
             ))}
           </select>
         </div>
       ) : null}
 
-      {sourceBucket ? (
+      {sourceAccount ? (
         <div className="wallet-move-available">
           <span className="wallet-move-available__label">
-            Saldo disponible en {sourceBucket.name}
+            Saldo disponible en {sourceAccount.name}
           </span>
           <WalletAmount amount={available} rates={rates} size="sm" />
         </div>
@@ -177,7 +187,11 @@ export default function MoveModal({ mode = 'transfer', initialBucketId = null, o
         <div className="field" style={{ flex: '1 1 190px' }}>
           <div className="field__top">
             <label className="field__label" htmlFor="wallet-move-amount">
-              {isTransfer ? 'Monto a transferir' : 'Monto a retirar'}
+              {isTransfer
+                ? isSplit
+                  ? 'Monto a subdividir'
+                  : 'Monto a transferir'
+                : 'Monto a retirar'}
             </label>
             <button
               type="button"
@@ -220,7 +234,11 @@ export default function MoveModal({ mode = 'transfer', initialBucketId = null, o
       <div className="wallet-preview">
         <div className="wallet-preview__head">
           <span className="wallet-preview__label">
-            {isTransfer ? 'Monto de la transferencia' : 'Monto del retiro'}
+            {isTransfer
+              ? isSplit
+                ? 'Monto a subdividir'
+                : 'Monto de la transferencia'
+              : 'Monto del retiro'}
           </span>
           <span className="wallet-preview__usdt num">{fmtNum(amountValue)} USDT</span>
         </div>
