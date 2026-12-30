@@ -31,6 +31,7 @@ export default function HistoryPage({ showToast, onReuseAmount, onNavigate }) {
     importData,
     addList,
     pushHistory,
+    views,
   } = useApp();
   const [q, setQ] = useState('');
   const fileRef = useRef(null);
@@ -82,7 +83,7 @@ export default function HistoryPage({ showToast, onReuseAmount, onNavigate }) {
     if (h.type !== 'list') return;
     addList(`${h.title} (recuperada)`);
     showToast?.('Lista recreada desde el historial');
-    onNavigate?.('listas');
+    if (views?.listas) onNavigate?.('listas');
   };
 
   return (

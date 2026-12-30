@@ -10,35 +10,67 @@ import ListsPage from './pages/ListsPage';
 import HistoryPage from './pages/HistoryPage';
 import RatesPage from './pages/RatesPage';
 import WalletPage from './pages/WalletPage';
+import SettingsPage from './pages/SettingsPage';
 
-const PAGES = ['inicio', 'cartera', 'listas', 'historial', 'tasas'];
+const PAGES = ['inicio', 'cartera', 'listas', 'historial', 'tasas', 'configuracion'];
+const OPTIONAL_PAGES = ['cartera', 'listas', 'historial'];
+
+function resolvePage(hash, views) {
+  if (!PAGES.includes(hash)) return 'inicio';
+  if (OPTIONAL_PAGES.includes(hash) && !views?.[hash]) return 'inicio';
+  return hash;
+}
 
 function Shell() {
-  const { ratesNotice, syncRates, isRefreshingRates, ratesSource } = useApp();
+  const { ratesNotice, syncRates, isRefreshingRates, ratesSource, views } = useApp();
   const { notify } = useDialog();
   const [page, setPage] = useState(() => {
     const hash = window.location.hash.replace('#', '');
-    return PAGES.includes(hash) ? hash : 'inicio';
+    return resolvePage(hash, views);
   });
   const [editRates, setEditRates] = useState(false);
   const [addCustom, setAddCustom] = useState(false);
   const [noticeHidden, setNoticeHidden] = useState(false);
   const [converterSeed, setConverterSeed] = useState(null);
 
-  const navigate = useCallback((id) => {
-    setPage(id);
-    window.location.hash = id;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const navigate = useCallback(
+    (id) => {
+      if (OPTIONAL_PAGES.includes(id) && !views?.[id]) return;
+      setPage(id);
+      window.location.hash = id;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [views],
+  );
+
+  const cleanHash = useCallback((target) => {
+    const base = `${window.location.pathname}${window.location.search}`;
+    window.history.replaceState(null, '', `${base}#${target}`);
   }, []);
 
   useEffect(() => {
     const onHash = () => {
       const hash = window.location.hash.replace('#', '');
-      if (PAGES.includes(hash)) setPage(hash);
+      const next = resolvePage(hash, views);
+      if (hash && hash !== next) cleanHash(next);
+      setPage(next);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, []);
+  }, [views, cleanHash]);
+
+  // Si una sección visible se oculta o el hash apunta a una vista oculta, vuelve a Inicio.
+  useEffect(() => {
+    if (OPTIONAL_PAGES.includes(page) && !views?.[page]) {
+      setPage('inicio');
+      cleanHash('inicio');
+      return;
+    }
+    const hash = window.location.hash.replace('#', '');
+    if (hash && PAGES.includes(hash) && hash !== resolvePage(hash, views)) {
+      cleanHash(resolvePage(hash, views));
+    }
+  }, [page, views, cleanHash]);
 
   // Si aparece un aviso nuevo, vuelve a mostrar el banner.
   useEffect(() => {
@@ -55,7 +87,7 @@ function Shell() {
 
   return (
     <div className="app-shell">
-      <Sidebar current={page} onNavigate={navigate} />
+      <Sidebar current={page} onNavigate={navigate} views={views} />
 
       <div className={`main-area${page === 'tasas' ? ' main-area--fill' : ''}${page === 'inicio' ? ' main-area--home' : ''}`}>
         <div className="mobile-top">
@@ -103,9 +135,10 @@ function Shell() {
             onAddCustom={() => setAddCustom(true)}
           />
         ) : null}
+        {page === 'configuracion' ? <SettingsPage showToast={showToast} /> : null}
       </div>
 
-      <BottomNav current={page} onNavigate={navigate} />
+      <BottomNav current={page} onNavigate={navigate} views={views} />
 
       {editRates ? <EditRatesModal onClose={() => setEditRates(false)} /> : null}
       {addCustom ? <CustomRateModal onClose={() => setAddCustom(false)} /> : null}

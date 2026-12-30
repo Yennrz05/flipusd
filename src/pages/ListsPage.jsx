@@ -34,6 +34,7 @@ export default function ListsPage({ showToast }) {
     updateItem,
     removeItem,
     pushHistory,
+    views,
   } = useApp();
 
   const [itemModal, setItemModal] = useState(null); // {mode:'add'|'edit', item?}
@@ -487,10 +488,12 @@ export default function ListsPage({ showToast }) {
               <Icon name="add" size={18} />
               <span>Agregar con detalle</span>
             </button>
-            <button type="button" className="btn btn--soft btn--block" onClick={onSaveSnapshot}>
-              <Icon name="history" size={16} />
-              <span>Guardar resumen en historial</span>
-            </button>
+            {views?.historial ? (
+              <button type="button" className="btn btn--soft btn--block" onClick={onSaveSnapshot}>
+                <Icon name="history" size={16} />
+                <span>Guardar resumen en historial</span>
+              </button>
+            ) : null}
           </section>
         </div>
       </div>

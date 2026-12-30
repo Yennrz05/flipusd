@@ -7,7 +7,7 @@ import { useApp } from '../context/AppContext';
 import { getRateHistory } from '../services/ratesService';
 
 export default function HomePage({ onNavigate, externalAmount }) {
-  const { rates } = useApp();
+  const { rates, views } = useApp();
   const [week, setWeek] = useState(null);
   const [calc, setCalc] = useState(null);
   const [split, setSplit] = useState(null); // 'split' | 'mix' | null
@@ -46,7 +46,7 @@ export default function HomePage({ onNavigate, externalAmount }) {
             loading={week === null}
             onOpenRates={() => onNavigate('tasas')}
           />
-          <ActiveListCard onOpenLists={() => onNavigate('listas')} />
+          {views?.listas ? <ActiveListCard onOpenLists={() => onNavigate('listas')} /> : null}
         </div>
       </div>
 

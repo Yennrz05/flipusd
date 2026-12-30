@@ -4,13 +4,18 @@ import { useTheme } from '../../context/ThemeContext';
 
 const NAV = [
   { id: 'inicio', label: 'Inicio', icon: 'home' },
-  { id: 'cartera', label: 'Cartera USDT', short: 'Cartera', icon: 'wallet' },
-  { id: 'listas', label: 'Listas', icon: 'list' },
-  { id: 'historial', label: 'Historial', icon: 'history' },
+  { id: 'cartera', label: 'Cartera USDT', short: 'Cartera', icon: 'wallet', optional: true },
+  { id: 'listas', label: 'Listas', icon: 'list', optional: true },
+  { id: 'historial', label: 'Historial', icon: 'history', optional: true },
   { id: 'tasas', label: 'Tasas / Gráficas', short: 'Tasas', icon: 'chart' },
+  { id: 'configuracion', label: 'Configuración', short: 'Ajustes', icon: 'settings' },
 ];
 
-export function Sidebar({ current, onNavigate }) {
+function navItems(views) {
+  return NAV.filter((item) => !item.optional || views?.[item.id]);
+}
+
+export function Sidebar({ current, onNavigate, views }) {
   return (
     <aside className="sidebar">
       <div>
@@ -22,7 +27,7 @@ export function Sidebar({ current, onNavigate }) {
         </div>
 
         <nav className="side-nav" aria-label="Navegación principal">
-          {NAV.map((item) => (
+          {navItems(views).map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
@@ -48,11 +53,16 @@ export function Sidebar({ current, onNavigate }) {
   );
 }
 
-export function BottomNav({ current, onNavigate }) {
+export function BottomNav({ current, onNavigate, views }) {
+  const items = navItems(views);
   return (
     <nav className="bottom-nav" aria-label="Navegación principal">
-      <div className="bottom-nav__list">
-        {NAV.map((item) => (
+      <div
+        className="bottom-nav__list"
+        data-count={items.length}
+        style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      >
+        {items.map((item) => (
           <a
             key={item.id}
             href={`#${item.id}`}

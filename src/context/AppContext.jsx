@@ -58,6 +58,14 @@ function isLegacySeedList(list) {
   });
 }
 
+const EXTRA_VIEWS = ['cartera', 'listas', 'historial'];
+
+const EMPTY_VIEWS = {
+  cartera: false,
+  listas: false,
+  historial: false,
+};
+
 const EMPTY_STATE = {
   rates: { bcv: 948.46, eur: 1015.21, usdt: 1080.5, updatedAt: new Date().toISOString() },
   customRate: { name: 'Personalizada', value: 0, active: false },
@@ -65,7 +73,17 @@ const EMPTY_STATE = {
   activeListId: null,
   history: [],
   wallet: { buckets: [], movements: [] },
+  views: EMPTY_VIEWS,
 };
+
+/** Secciones opcionales: ocultas por defecto hasta que el usuario las active. */
+function normalizeViews(raw) {
+  const src = isObject(raw) ? raw : {};
+  return EXTRA_VIEWS.reduce(
+    (acc, key) => ({ ...acc, [key]: Boolean(src[key]) }),
+    { ...EMPTY_VIEWS },
+  );
+}
 
 function isObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -417,6 +435,7 @@ function normalizeState(raw) {
     : (lists[0]?.id ?? null);
   const history = normalizeHistory(raw.history);
   const wallet = normalizeWallet(raw.wallet);
+  const views = normalizeViews(raw.views);
   const nextBcv = normalizeNextBcv(raw.nextBcv);
   const promoted = promoteNextIntoRates(rates, nextBcv, vetDayKey());
   return {
@@ -426,6 +445,7 @@ function normalizeState(raw) {
     activeListId,
     history,
     wallet,
+    views,
     nextBcv: promoted.nextBcv,
   };
 }
@@ -438,6 +458,7 @@ function readPersistedState() {
     activeListId: store.load('activeListId', null),
     history: store.load('history', []),
     wallet: store.load('wallet', null),
+    views: store.load('views', null),
     nextBcv: store.load('nextBcv', null),
   });
 }
@@ -500,8 +521,17 @@ export function AppProvider({ children }) {
     store.save('activeListId', state.activeListId);
     store.save('history', state.history);
     store.save('wallet', state.wallet);
+    store.save('views', state.views);
     store.save('nextBcv', state.nextBcv);
   }, [state]);
+
+  const setViewVisible = useCallback((viewId, visible) => {
+    if (!EXTRA_VIEWS.includes(viewId)) return;
+    setState((s) => ({
+      ...s,
+      views: { ...s.views, [viewId]: Boolean(visible) },
+    }));
+  }, []);
 
   /** Carga / recarga de tasas: API real con fallback notificado. */
   const syncRates = useCallback(async () => {
@@ -1100,6 +1130,7 @@ export function AppProvider({ children }) {
       addWalletTransfer,
       addWalletWithdraw,
       removeWalletMovement,
+      setViewVisible,
       pushHistory,
       removeHistory,
       clearHistory,
@@ -1137,6 +1168,7 @@ export function AppProvider({ children }) {
       addWalletTransfer,
       addWalletWithdraw,
       removeWalletMovement,
+      setViewVisible,
       pushHistory,
       removeHistory,
       clearHistory,

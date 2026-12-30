@@ -810,6 +810,18 @@
   white-space: nowrap;
 }
 
+.bottom-nav__list[data-count='6'] .bottom-nav__item {
+  padding-left: 1px;
+  padding-right: 1px;
+  font-size: 9.5px;
+}
+
+@media (max-width: 340px) {
+  .bottom-nav__list[data-count='6'] .bottom-nav__item {
+    font-size: 9px;
+  }
+}
+
 @keyframes bottom-nav-in {
   from {
     opacity: 0;
