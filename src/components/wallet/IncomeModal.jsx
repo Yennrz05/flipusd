@@ -5,7 +5,6 @@ import NumInput from '../NumInput';
 import { useApp } from '../../context/AppContext';
 import { dayKey, fmtNum } from '../../utils/format';
 import { fromCents, roundMoney, toCents } from '../../utils/wallet';
-import { WalletEquivalents } from './WalletAmount';
 
 const METHODS = [
   {
@@ -48,7 +47,6 @@ export default function IncomeModal({ onClose, onSaved }) {
   const rowKeyRef = useRef(1);
 
   const usdtRate = Number(rates?.usdt) || 0;
-  const bcvRate = Number(rates?.bcv) || 0;
   const amountCents = Math.max(0, toCents(amount));
   const amountValue = fromCents(amountCents);
   const priceValue = Math.max(0, roundMoney(price));
@@ -280,88 +278,61 @@ export default function IncomeModal({ onClose, onSaved }) {
       {/* 3. Compra: precio por USDT y total pagado */}
       {method === 'compra' ? (
         <div className="wallet-buy">
-          <div className="wallet-buy__grid">
-            <div className="field">
-              <div className="field__top">
-                <label className="field__label" htmlFor="wallet-income-price">
-                  Precio por USDT
-                </label>
-                <button
-                  type="button"
-                  className="wallet-inline-link"
-                  disabled={!(usdtRate > 0)}
-                  onClick={() => {
-                    setPrice(roundMoney(usdtRate));
-                    setError('');
-                  }}
-                >
-                  Usar tasa actual
-                </button>
-              </div>
-              <NumInput
-                id="wallet-income-price"
-                value={price}
-                onChange={(next) => {
-                  setPrice(next);
+          <div className="field">
+            <div className="field__top">
+              <label className="field__label" htmlFor="wallet-income-price">
+                Precio por USDT
+              </label>
+              <button
+                type="button"
+                className="wallet-inline-link"
+                disabled={!(usdtRate > 0)}
+                onClick={() => {
+                  setPrice(roundMoney(usdtRate));
                   setError('');
                 }}
-                unit="Bs/USDT"
-                placeholder="0,00"
-              />
-              <span className="field__prev num">
-                Tasa USDT actual: {fmtNum(usdtRate)} Bs (USDT)
-              </span>
+              >
+                Usar tasa actual
+              </button>
             </div>
-            <div className="wallet-buy__total">
-              <span className="wallet-buy__total-label">Total pagado en Bs</span>
-              <span className="wallet-buy__total-value num">{fmtNum(totalPaid)} Bs</span>
-              <span className="wallet-buy__total-meta num">
-                {fmtNum(amountValue)} USDT × {fmtNum(priceValue)} Bs por USDT
-              </span>
-            </div>
+            <NumInput
+              id="wallet-income-price"
+              value={price}
+              onChange={(next) => {
+                setPrice(next);
+                setError('');
+              }}
+              unit="Bs/USDT"
+              placeholder="0,00"
+            />
           </div>
-          <p className="wallet-buy__hint">
-            El total pagado es el costo real de tu compra. Las equivalencias de abajo usan las
-            tasas actuales.
-          </p>
+          <div className="wallet-buy__total">
+            <span className="wallet-buy__total-label">Total pagado en Bs</span>
+            <span className="wallet-buy__total-value num">{fmtNum(totalPaid)} Bs</span>
+            <span className="wallet-buy__total-meta num">
+              {fmtNum(amountValue)} USDT × {fmtNum(priceValue)} Bs por USDT
+            </span>
+          </div>
         </div>
       ) : null}
 
-      {/* 4. Vista previa con ambas equivalencias */}
-      <div className="wallet-preview">
-        <div className="wallet-preview__head">
-          <span className="wallet-preview__label">Vista previa del ingreso</span>
-          <span className="wallet-preview__usdt num">{fmtNum(amountValue)} USDT</span>
-        </div>
-        <WalletEquivalents amount={amountValue} rates={rates} variant="tiles" />
-        <p className="wallet-preview__hint num">
-          Con las tasas actuales: 1 USDT = {fmtNum(usdtRate)} Bs (USDT) · 1 USD = {fmtNum(bcvRate)}{' '}
-          Bs (BCV).
-        </p>
-      </div>
-
-      {/* 5. Reparto entre subdivisiones */}
+      {/* 4. Reparto entre subdivisiones */}
       {singleBucket ? (
         <div className="wallet-single-assign">
           <span className="wallet-single-assign__icon" aria-hidden="true">
             <Icon name="wallet" size={18} />
           </span>
           <div>
-            <span className="field__label">Reparto por subdivisión</span>
+            <span className="field__label">Subdivisión</span>
             <p className="t-body">
-              El ingreso completo se asignará a <strong>{singleBucket.name}</strong>.
+              El ingreso se asignará a <strong>{singleBucket.name}</strong>.
             </p>
           </div>
         </div>
       ) : (
         <div className="wallet-split">
           <div className="wallet-split__head">
-            <div className="wallet-split__titles">
-              <span className="field__label">Reparto por subdivisión</span>
-              <span className="wallet-split__hint">
-                Divide este ingreso entre una o varias subdivisiones.
-              </span>
-            </div>
+            <span className="field__label">Subdivisiones</span>
             <button
               type="button"
               className="btn btn--soft wallet-split__add"
@@ -386,7 +357,6 @@ export default function IncomeModal({ onClose, onSaved }) {
               );
               const rowBucket = buckets.find((bucket) => bucket.id === row.bucketId);
               const bucketName = rowBucket?.name ?? 'Subdivisión';
-              const rowAmount = Math.max(0, Number(row.amount) || 0);
               return (
                 <div className="wallet-split__row" key={row.key}>
                   <div className="wallet-split__cell">
@@ -418,10 +388,6 @@ export default function IncomeModal({ onClose, onSaved }) {
                       placeholder="0,00"
                       aria-label={`Monto para ${bucketName}`}
                     />
-                    <span className="wallet-split__eq num">
-                      Bs (USDT) {fmtNum(rowAmount * usdtRate)} · Bs (BCV){' '}
-                      {fmtNum(rowAmount * bcvRate)}
-                    </span>
                   </div>
                   <button
                     type="button"
@@ -448,24 +414,18 @@ export default function IncomeModal({ onClose, onSaved }) {
                 {fmtNum(remainingAbs)} USDT
               </strong>
             </div>
-            {Math.abs(remainingCents) > 0 ? (
+            {rows.length === 1 && !isOver && Math.abs(remainingCents) > 0 ? (
               <div className="wallet-split__remainder-bottom">
-                <span className="wallet-split__remainder-eq num">
-                  Bs (USDT) {fmtNum(remainingAbs * usdtRate)} Bs · Bs (BCV){' '}
-                  {fmtNum(remainingAbs * bcvRate)} Bs
-                </span>
-                {rows.length === 1 && !isOver ? (
-                  <button type="button" className="wallet-inline-link" onClick={fillSingleRow}>
-                    Asignar todo
-                  </button>
-                ) : null}
+                <button type="button" className="wallet-inline-link" onClick={fillSingleRow}>
+                  Asignar todo
+                </button>
               </div>
             ) : null}
           </div>
         </div>
       )}
 
-      {/* 6. Nota / referencia */}
+      {/* 5. Nota / referencia */}
       <div className="field">
         <label className="field__label" htmlFor="wallet-income-note">
           {method === 'bpay' ? 'Referencia o nota (opcional)' : 'Nota (opcional)'}
