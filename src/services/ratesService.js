@@ -1,11 +1,15 @@
 /**
  * ratesService — Fuente de datos de tasas (FlipUSD).
  *
- * API real (DolarAPI Venezuela):
- *   - https://ve.dolarapi.com/v1/dolares                  → oficial (BCV) + paralelo (USDT P2P)
- *   - https://ve.dolarapi.com/v1/euros/oficial             → Euro oficial
- *   - https://ve.dolarapi.com/v1/historicos/dolares/{fecha} → histórico diario de dólares
- *   - https://ve.dolarapi.com/v1/historicos/euros/{fecha}   → histórico diario de euros
+ * API real:
+ *   - DolarAPI Venezuela:
+ *       https://ve.dolarapi.com/v1/dolares                   → oficial (BCV)
+ *       https://ve.dolarapi.com/v1/euros/oficial              → Euro oficial
+ *       https://ve.dolarapi.com/v1/historicos/dolares/{fecha} → histórico diario de dólares
+ *       https://ve.dolarapi.com/v1/historicos/euros/{fecha}   → histórico diario de euros
+ *   - Alcambio GraphQL (Binance P2P USDT):
+ *       POST https://api.alcambio.app/graphql → getBinanceP2PAverages
+ *       La tasa USDT activa es el promedio entre sellAverage y buyAverage.
  *
  * El histórico se consulta día por día (fecha en formato YYYY/MM/DD), se cachea
  * en memoria y en localStorage para que cambiar de rango (1S / 1M / 3M) sea
@@ -13,7 +17,12 @@
  * se usa una serie simulada de respaldo.
  *
  * Contrato de datos:
- *   rates = { bcv, eur, usdt, updatedAt: ISO string }
+ *   rates = {
+ *     bcv, eur, usdt,
+ *     usdtSell, usdtBuy, usdtSellChangePct, usdtBuyChangePct, usdtChangePct,
+ *     usdtAsset, usdtPagesUsed, usdtEffectiveFrom, usdtUpdatedAt, usdtFetchedAt,
+ *     bcvDate, eurDate, updatedAt, source
+ *   }
  *   punto histórico = { date: 'YYYY-MM-DD', bcv, eur, usdt, published }
  */
 
@@ -21,6 +30,22 @@ import { load, save } from './storageService';
 
 const API_DOLLARS = 'https://ve.dolarapi.com/v1/dolares';
 const API_EURO = 'https://ve.dolarapi.com/v1/euros/oficial';
+const API_ALCAMBIO = 'https://api.alcambio.app/graphql';
+const ALCAMBIO_USDT_QUERY = `query GetBinanceP2PAverages {
+  getBinanceP2PAverages {
+    sellAverage
+    buyAverage
+    sellChangePct
+    buyChangePct
+    totalChangePct
+    pagesUsed
+    asset
+    effectiveFrom
+    effectiveTo
+    createdAt
+    updatedAt
+  }
+}`;
 // Última tasa publicada, aunque su fecha valor sea del siguiente día hábil.
 const API_DOLLAR_LATEST = 'https://ve.dolarapi.com/v1/dolares/oficial/ultimo';
 const API_EURO_LATEST = 'https://ve.dolarapi.com/v1/euros/oficial/ultimo';
@@ -42,6 +67,18 @@ const BASE = {
 
 /** Ancla de la serie histórica de respaldo: se actualiza con cada tasa real recibida. */
 let anchor = { ...BASE };
+
+// Arranca con la última consulta guardada para que la gráfica y los respaldos
+// no muestren valores de ejemplo mientras la red responde (o si está offline).
+(function hydrateAnchorFromCache() {
+  const cached = cachedRates();
+  if (!cached) return;
+  anchor = {
+    bcv: cached.bcv ?? anchor.bcv,
+    eur: cached.eur ?? anchor.eur,
+    usdt: cached.usdt ?? anchor.usdt,
+  };
+})();
 
 function round2(n) {
   return Math.round(n * 100) / 100;
@@ -196,9 +233,46 @@ async function fetchJson(url, timeoutMs = TIMEOUT_MS, { allow404 = false } = {})
   }
 }
 
+async function fetchGraphql(query, timeoutMs = TIMEOUT_MS) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(API_ALCAMBIO, {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ query }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const payload = await res.json();
+    if (Array.isArray(payload?.errors) && payload.errors.length) {
+      throw new Error(payload.errors[0]?.message || 'Error de GraphQL');
+    }
+    return payload;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function num(v) {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function finiteOrNull(v) {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function isoFromMs(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const d = new Date(n);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 function pickRate(payload, fuente) {
@@ -219,25 +293,23 @@ function officialItem(payload) {
 }
 
 /**
- * Descarga las 3 tasas actuales desde DolarAPI.
+ * Descarga BCV y Euro actuales desde DolarAPI.
  * Lanza error si algo falla (red, CORS, payload inválido).
  */
-export async function fetchLiveRates() {
+async function fetchLiveOfficialRates() {
   const [dolares, euro] = await Promise.all([fetchJson(API_DOLLARS), fetchJson(API_EURO)]);
 
   const list = Array.isArray(dolares) ? dolares : [dolares];
   const oficial = list.find((d) => d?.fuente === 'oficial') ?? list[0];
-  const paralelo = list.find((d) => d?.fuente === 'paralelo') ?? null;
 
   const bcv = num(oficial?.promedio);
-  const usdt = num(paralelo?.promedio);
   const eur = num(euro?.promedio);
 
-  if (!bcv || !usdt || !eur) {
+  if (!bcv || !eur) {
     throw new Error('Respuesta de la API incompleta');
   }
 
-  const stamps = [oficial?.fechaActualizacion, paralelo?.fechaActualizacion, euro?.fechaActualizacion]
+  const stamps = [oficial?.fechaActualizacion, euro?.fechaActualizacion]
     .filter(Boolean)
     .map((s) => new Date(s).getTime())
     .filter((t) => Number.isFinite(t));
@@ -245,10 +317,44 @@ export async function fetchLiveRates() {
   return {
     bcv,
     eur,
-    usdt,
     bcvDate: dateKeyFromStamp(oficial?.fechaActualizacion),
     eurDate: dateKeyFromStamp(euro?.fechaActualizacion),
     updatedAt: stamps.length ? new Date(Math.max(...stamps)).toISOString() : new Date().toISOString(),
+  };
+}
+
+/**
+ * Consulta los promedios P2P de Binance para USDT en Alcambio GraphQL.
+ * La tasa activa es el promedio simple entre sellAverage y buyAverage.
+ * Lanza error si la red, CORS o el payload no son válidos.
+ */
+export async function fetchUsdtP2p() {
+  const payload = await fetchGraphql(ALCAMBIO_USDT_QUERY);
+  const p2p = payload?.data?.getBinanceP2PAverages;
+  if (!p2p || typeof p2p !== 'object') {
+    throw new Error('Respuesta USDT incompleta');
+  }
+
+  const sell = num(p2p.sellAverage);
+  const buy = num(p2p.buyAverage);
+  if (!sell || !buy) {
+    throw new Error('Respuesta USDT incompleta');
+  }
+
+  const fetchedAt = new Date().toISOString();
+  return {
+    usdt: round2((sell + buy) / 2),
+    usdtSell: round2(sell),
+    usdtBuy: round2(buy),
+    usdtSellChangePct: finiteOrNull(p2p.sellChangePct),
+    usdtBuyChangePct: finiteOrNull(p2p.buyChangePct),
+    usdtChangePct: finiteOrNull(p2p.totalChangePct),
+    usdtAsset: typeof p2p.asset === 'string' ? p2p.asset : 'USDT',
+    usdtPagesUsed: finiteOrNull(p2p.pagesUsed),
+    usdtEffectiveFrom: isoFromMs(p2p.effectiveFrom),
+    usdtUpdatedAt: isoFromMs(p2p.updatedAt) ?? isoFromMs(p2p.createdAt) ?? fetchedAt,
+    usdtFetchedAt: fetchedAt,
+    usdtSource: 'alcambio',
   };
 }
 
@@ -371,6 +477,7 @@ function buildPoints(dates) {
   let bcv = anchor.bcv;
   let eur = anchor.eur;
   let usdt = anchor.usdt;
+  const today = todayKey();
 
   return dates.map((date) => {
     const day = historyCache.get(date) ?? null;
@@ -382,7 +489,9 @@ function buildPoints(dates) {
       date,
       bcv: round2(bcv),
       eur: round2(eur),
-      usdt: round2(usdt),
+      // La tasa USDT vigente sale de Alcambio Binance P2P; el histórico de
+      // DolarAPI se usa para días anteriores, pero hoy debe reflejar la activa.
+      usdt: date === today ? round2(anchor.usdt) : round2(usdt),
       published: day?.published ?? false,
     };
   });
@@ -440,7 +549,7 @@ function cachedRates() {
   const bcv = num(raw.bcv);
   const eur = num(raw.eur);
   const usdt = num(raw.usdt);
-  if (!bcv || !eur || !usdt) return null;
+  if (!bcv && !eur && !usdt) return null;
   return {
     bcv,
     eur,
@@ -449,6 +558,16 @@ function cachedRates() {
     eurDate: typeof raw.eurDate === 'string' ? raw.eurDate : null,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
     fetchedAt: typeof raw.fetchedAt === 'string' ? raw.fetchedAt : null,
+    usdtSell: num(raw.usdtSell),
+    usdtBuy: num(raw.usdtBuy),
+    usdtSellChangePct: finiteOrNull(raw.usdtSellChangePct),
+    usdtBuyChangePct: finiteOrNull(raw.usdtBuyChangePct),
+    usdtChangePct: finiteOrNull(raw.usdtChangePct),
+    usdtAsset: typeof raw.usdtAsset === 'string' ? raw.usdtAsset : null,
+    usdtPagesUsed: finiteOrNull(raw.usdtPagesUsed),
+    usdtEffectiveFrom: typeof raw.usdtEffectiveFrom === 'string' ? raw.usdtEffectiveFrom : null,
+    usdtUpdatedAt: typeof raw.usdtUpdatedAt === 'string' ? raw.usdtUpdatedAt : null,
+    usdtFetchedAt: typeof raw.usdtFetchedAt === 'string' ? raw.usdtFetchedAt : null,
   };
 }
 
@@ -456,47 +575,132 @@ function persistCache(rates) {
   save(CACHE_KEY, { ...rates, fetchedAt: new Date().toISOString() });
 }
 
+function latestIso(...values) {
+  const stamps = values
+    .filter((v) => typeof v === 'string' && v)
+    .map((v) => ({ raw: v, time: Date.parse(v) }))
+    .filter((x) => Number.isFinite(x.time));
+  if (!stamps.length) return new Date().toISOString();
+  stamps.sort((a, b) => b.time - a.time);
+  return stamps[0].raw;
+}
+
+function usdtFallbackFields(cached) {
+  if (!cached?.usdt) {
+    return {
+      usdt: anchor.usdt,
+      usdtSell: null,
+      usdtBuy: null,
+      usdtSellChangePct: null,
+      usdtBuyChangePct: null,
+      usdtChangePct: null,
+      usdtAsset: null,
+      usdtPagesUsed: null,
+      usdtEffectiveFrom: null,
+      usdtUpdatedAt: null,
+      usdtFetchedAt: null,
+      usdtSource: 'mock',
+    };
+  }
+  return {
+    usdt: cached.usdt,
+    usdtSell: cached.usdtSell,
+    usdtBuy: cached.usdtBuy,
+    usdtSellChangePct: cached.usdtSellChangePct,
+    usdtBuyChangePct: cached.usdtBuyChangePct,
+    usdtChangePct: cached.usdtChangePct,
+    usdtAsset: cached.usdtAsset,
+    usdtPagesUsed: cached.usdtPagesUsed,
+    usdtEffectiveFrom: cached.usdtEffectiveFrom,
+    usdtUpdatedAt: cached.usdtUpdatedAt,
+    usdtFetchedAt: cached.usdtFetchedAt ?? cached.fetchedAt ?? cached.updatedAt ?? null,
+    usdtSource: 'cache',
+  };
+}
+
 /**
- * Tasas actuales: intenta la API real y cae a la última guardada si falla.
+ * Tasas actuales: consulta siempre DolarAPI (BCV/Euro) y Alcambio (USDT P2P).
+ * Si una fuente falla, conserva la última consulta guardada de esa fuente.
  * `notice` trae el mensaje a mostrar al usuario cuando no se pudo actualizar.
  */
 export async function getRates() {
-  try {
-    const live = await fetchLiveRates();
-    persistCache(live);
-    setAnchorRates(live);
-    return { ...live, source: 'api', stale: false, notice: null };
-  } catch {
-    const cached = cachedRates();
-    if (cached?.bcv) {
-      setAnchorRates(cached);
-      return {
-        bcv: cached.bcv,
-        eur: cached.eur,
-        usdt: cached.usdt,
-        bcvDate: cached.bcvDate ?? null,
-        eurDate: cached.eurDate ?? null,
-        updatedAt: cached.updatedAt ?? cached.fetchedAt ?? new Date().toISOString(),
-        source: 'cache',
-        stale: true,
-        notice:
-          'No se pudo contactar la API de tasas. Se usa la última tasa guardada en este dispositivo.',
-      };
-    }
-    const mock = {
-      bcv: anchor.bcv,
-      eur: anchor.eur,
-      usdt: anchor.usdt,
-      updatedAt: new Date().toISOString(),
-    };
-    setAnchorRates(mock);
-    return {
-      ...mock,
-      source: 'mock',
-      stale: true,
-      notice: 'Sin conexión con la API de tasas y sin respaldo local. Se muestran tasas de referencia.',
-    };
+  const [officialRes, usdtRes] = await Promise.allSettled([
+    fetchLiveOfficialRates(),
+    fetchUsdtP2p(),
+  ]);
+  const cached = cachedRates();
+  const liveOfficial = officialRes.status === 'fulfilled' ? officialRes.value : null;
+  const liveUsdt = usdtRes.status === 'fulfilled' ? usdtRes.value : null;
+  const cachedOfficial = cached?.bcv && cached?.eur ? cached : null;
+  const cachedUsdt = cached?.usdt ? cached : null;
+
+  const officialPart = liveOfficial
+    ? {
+        bcv: liveOfficial.bcv,
+        eur: liveOfficial.eur,
+        bcvDate: liveOfficial.bcvDate,
+        eurDate: liveOfficial.eurDate,
+      }
+    : cachedOfficial
+      ? {
+          bcv: cachedOfficial.bcv,
+          eur: cachedOfficial.eur,
+          bcvDate: cachedOfficial.bcvDate,
+          eurDate: cachedOfficial.eurDate,
+        }
+      : {
+          bcv: anchor.bcv,
+          eur: anchor.eur,
+          bcvDate: null,
+          eurDate: null,
+        };
+
+  const usdtPart = liveUsdt ?? usdtFallbackFields(cachedUsdt);
+  const officialUpdatedAt = liveOfficial?.updatedAt ?? cachedOfficial?.updatedAt ?? null;
+  const updatedAt = latestIso(
+    officialUpdatedAt,
+    usdtPart.usdtUpdatedAt,
+    usdtPart.usdtFetchedAt,
+  );
+
+  const merged = {
+    ...officialPart,
+    ...usdtPart,
+    updatedAt,
+  };
+
+  const officialOk = Boolean(liveOfficial);
+  const usdtOk = Boolean(liveUsdt);
+  const source = officialOk && usdtOk ? 'api' : officialOk || usdtOk ? 'mixed' : 'cache';
+  const stale = !(officialOk && usdtOk);
+
+  if (officialOk || usdtOk) {
+    persistCache(merged);
   }
+  setAnchorRates(merged);
+
+  const notices = [];
+  if (!officialOk) {
+    notices.push(
+      cachedOfficial
+        ? 'No se pudo actualizar BCV/Euro; se usa la última tasa guardada.'
+        : 'Sin conexión con DolarAPI; BCV/Euro usan valores de referencia.',
+    );
+  }
+  if (!usdtOk) {
+    notices.push(
+      cachedUsdt
+        ? 'No se pudo consultar Binance P2P; se usa la última tasa USDT guardada.'
+        : 'No se pudo consultar Binance P2P; USDT usa un valor de referencia.',
+    );
+  }
+
+  return {
+    ...merged,
+    source,
+    stale,
+    notice: notices.length ? notices.join(' ') : null,
+  };
 }
 
 /** Reintenta la actualización (mismo comportamiento que getRates). */

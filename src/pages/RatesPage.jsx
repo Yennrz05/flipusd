@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon';
 import LineChart from '../components/home/TrendCard';
 import BcvNextToggle from '../components/BcvNextToggle';
+import { UsdtP2pDetails } from '../components/UsdtP2pInfo';
 import { useApp } from '../context/AppContext';
 import { getRateHistory, getRatesForDay } from '../services/ratesService';
 import { brechaBcvUsdt, brechaBcvEur, variation } from '../utils/calc';
@@ -44,7 +45,7 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
     return () => {
       alive = false;
     };
-  }, [range]);
+  }, [range, rates.usdt]);
 
   const selectedInRange = useMemo(
     () => points.find((p) => p.date === selectedDate) ?? null,
@@ -188,6 +189,7 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
             </span>
           </div>
           <div className="rate-summary__value num">{fmtNum(rates.usdt)} Bs</div>
+          <UsdtP2pDetails rates={rates} />
           <div className="rate-summary__gaps num">
             <span className="rate-summary__gap">Brecha BCV/USDT: {fmtNum(brechaBcvUsdt(previewRates), 2)}%</span>
           </div>

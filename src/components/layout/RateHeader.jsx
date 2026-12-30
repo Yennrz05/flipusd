@@ -26,7 +26,7 @@ function useRefreshRates() {
 export function TopBar() {
   const { rates, isOnline, ratesSource, isRefreshingRates } = useApp();
   const refreshRates = useRefreshRates();
-  const isStale = ratesSource === 'cache' || ratesSource === 'mock';
+  const isStale = ratesSource === 'cache' || ratesSource === 'mock' || ratesSource === 'mixed';
   return (
     <header className="topbar">
       <div className="updated-chip">
@@ -64,7 +64,7 @@ export function MobileHeader() {
   const { rates, isRefreshingRates, ratesSource } = useApp();
   const { toggleTheme, theme } = useTheme();
   const refreshRates = useRefreshRates();
-  const isStale = ratesSource === 'cache' || ratesSource === 'mock';
+  const isStale = ratesSource === 'cache' || ratesSource === 'mock' || ratesSource === 'mixed';
   return (
     <header className="mobile-header">
       <div className="mobile-header__brand">

@@ -71,12 +71,36 @@ function toNonNegative(value, fallback = 0) {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
+function toNullablePositive(value) {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function toNullableNumber(value) {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
 function asDateKey(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 }
 
 function asIsoDate(value, fallback) {
   return typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? value : fallback;
+}
+
+function asNullableIsoDate(value) {
+  return typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? value : null;
+}
+
+function laterIso(a, b) {
+  const ta = typeof a === 'string' ? Date.parse(a) : NaN;
+  const tb = typeof b === 'string' ? Date.parse(b) : NaN;
+  if (!Number.isFinite(ta)) return Number.isFinite(tb) ? b : a;
+  if (!Number.isFinite(tb)) return a;
+  return tb > ta ? b : a;
 }
 
 function asStringId(value) {
@@ -96,6 +120,17 @@ function normalizeRates(raw) {
     bcvDate: asDateKey(src.bcvDate),
     eurDate: asDateKey(src.eurDate),
     updatedAt: asIsoDate(src.updatedAt, base.updatedAt),
+    usdtSell: toNullablePositive(src.usdtSell),
+    usdtBuy: toNullablePositive(src.usdtBuy),
+    usdtSellChangePct: toNullableNumber(src.usdtSellChangePct),
+    usdtBuyChangePct: toNullableNumber(src.usdtBuyChangePct),
+    usdtChangePct: toNullableNumber(src.usdtChangePct),
+    usdtAsset: typeof src.usdtAsset === 'string' ? src.usdtAsset : null,
+    usdtPagesUsed: toNullableNumber(src.usdtPagesUsed),
+    usdtEffectiveFrom: asNullableIsoDate(src.usdtEffectiveFrom),
+    usdtUpdatedAt: asNullableIsoDate(src.usdtUpdatedAt),
+    usdtFetchedAt: asNullableIsoDate(src.usdtFetchedAt),
+    usdtSource: typeof src.usdtSource === 'string' ? src.usdtSource : null,
   };
   if (typeof src.source === 'string') rates.source = src.source;
   if (typeof src.manual === 'boolean') rates.manual = src.manual;
@@ -328,22 +363,45 @@ export function AppProvider({ children }) {
     try {
       const result = await ratesService.getRates();
       const today = vetDayKey();
+      const usdtPatch = {
+        usdt: result.usdt,
+        usdtSell: result.usdtSell ?? null,
+        usdtBuy: result.usdtBuy ?? null,
+        usdtSellChangePct: result.usdtSellChangePct ?? null,
+        usdtBuyChangePct: result.usdtBuyChangePct ?? null,
+        usdtChangePct: result.usdtChangePct ?? null,
+        usdtAsset: result.usdtAsset ?? null,
+        usdtPagesUsed: result.usdtPagesUsed ?? null,
+        usdtEffectiveFrom: result.usdtEffectiveFrom ?? null,
+        usdtUpdatedAt: result.usdtUpdatedAt ?? null,
+        usdtFetchedAt: result.usdtFetchedAt ?? null,
+        usdtSource: result.usdtSource ?? null,
+      };
       setState((s) => {
         const next = s.nextBcv && s.nextBcv.date <= today ? null : s.nextBcv;
         const stateDate = s.rates.bcvDate || '';
         const resultDate = result.bcvDate || '';
         // Si ya tenemos una tasa con fecha más reciente (por ejemplo la promovida
-        // al cambiar el día), no retrocedemos a una respuesta/caché vieja.
+        // al cambiar el día), no retrocedemos BCV/Euro, pero sí actualizamos USDT.
         if (stateDate && (!resultDate || stateDate > resultDate)) {
-          return { ...s, nextBcv: next };
+          return {
+            ...s,
+            nextBcv: next,
+            rates: {
+              ...s.rates,
+              ...usdtPatch,
+              updatedAt: laterIso(s.rates.updatedAt, result.updatedAt),
+              source: result.source,
+            },
+          };
         }
         return {
           ...s,
           nextBcv: next,
           rates: {
+            ...usdtPatch,
             bcv: result.bcv,
             eur: result.eur,
-            usdt: result.usdt,
             bcvDate: result.bcvDate ?? s.rates.bcvDate ?? null,
             eurDate: result.eurDate ?? s.rates.eurDate ?? null,
             updatedAt: result.updatedAt,
@@ -361,6 +419,16 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     syncRates();
+  }, [syncRates]);
+
+  // Al volver a la app/PWA (pestaña visible) se consulta de nuevo la tasa USDT
+  // y las tasas oficiales; si falla la red se conserva la última consulta.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) syncRates();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [syncRates]);
 
   /**
@@ -437,6 +505,8 @@ export function AppProvider({ children }) {
 
   const updateRates = useCallback((patch, { manual = true } = {}) => {
     const today = vetDayKey();
+    const now = new Date().toISOString();
+    const editsUsdt = patch.usdt != null && patch.usdtSell == null && patch.usdtBuy == null;
     setState((s) => ({
       ...s,
       rates: {
@@ -444,8 +514,23 @@ export function AppProvider({ children }) {
         ...patch,
         bcvDate: patch.bcv != null ? today : s.rates.bcvDate,
         eurDate: patch.eur != null ? today : s.rates.eurDate,
+        ...(editsUsdt
+          ? {
+              usdtSell: null,
+              usdtBuy: null,
+              usdtSellChangePct: null,
+              usdtBuyChangePct: null,
+              usdtChangePct: null,
+              usdtAsset: null,
+              usdtPagesUsed: null,
+              usdtEffectiveFrom: null,
+              usdtUpdatedAt: now,
+              usdtFetchedAt: null,
+              usdtSource: 'manual',
+            }
+          : {}),
         manual,
-        updatedAt: patch.updatedAt ?? new Date().toISOString(),
+        updatedAt: patch.updatedAt ?? now,
       },
     }));
     if (manual) {

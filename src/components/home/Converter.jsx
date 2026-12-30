@@ -3,6 +3,7 @@ import Icon from '../Icon';
 import NumInput from '../NumInput';
 import ShareModal from '../ShareModal';
 import BcvNextToggle from '../BcvNextToggle';
+import { UsdtP2pDetails, UsdtP2pInline } from '../UsdtP2pInfo';
 import { useApp } from '../../context/AppContext';
 import { CURRENCY_INFO, equivalences } from '../../utils/calc';
 import { fmtCopy, fmtNum, fmtShareDateTime, fmtShortDate } from '../../utils/format';
@@ -59,7 +60,12 @@ export default function Converter({
     PROPIA: customRate?.name || 'Personalizada',
   };
 
-  const visibleRows = ['BCV', 'BS', 'USDT', 'PROPIA', 'EUR'].filter(
+  // En las vistas USDT y Eur, Bs va primero en las conversiones; luego el resto.
+  const rowOrder =
+    base === 'USDT' || base === 'EUR'
+      ? ['BS', 'BCV', 'USDT', 'PROPIA', 'EUR']
+      : ['BCV', 'BS', 'USDT', 'PROPIA', 'EUR'];
+  const visibleRows = rowOrder.filter(
     (k) => k !== base && (k !== 'PROPIA' || hasPropia || base === 'PROPIA'),
   );
 
@@ -281,6 +287,7 @@ export default function Converter({
           unit={info.symbol}
           aria-label={labelMonto}
         />
+        {base === 'USDT' ? <UsdtP2pDetails rates={previewRates} /> : null}
         {basePrevRate != null ? <span className="field__prev num">{prevLabel(basePrevRate)}</span> : null}
       </div>
 
@@ -316,6 +323,7 @@ export default function Converter({
                   {igtf ? <span className="tax-badge">+ IGTF 3%</span> : null}
                 </div>
                 {prevRate != null ? <span className="eq-row__prev num">{prevLabel(prevRate)}</span> : null}
+                {key === 'USDT' ? <UsdtP2pInline rates={previewRates} /> : null}
               </div>
               <button
                 type="button"

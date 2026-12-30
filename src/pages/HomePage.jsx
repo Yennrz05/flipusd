@@ -3,9 +3,11 @@ import Converter from '../components/home/Converter';
 import { CalculatorModal, SplitBillModal } from '../components/home/ToolModals';
 import { TrendCard } from '../components/home/TrendCard';
 import { ActiveListCard } from '../components/home/ActiveListCard';
+import { useApp } from '../context/AppContext';
 import { getRateHistory } from '../services/ratesService';
 
 export default function HomePage({ onNavigate, externalAmount }) {
+  const { rates } = useApp();
   const [week, setWeek] = useState(null);
   const [calc, setCalc] = useState(null);
   const [split, setSplit] = useState(null); // 'split' | 'mix' | null
@@ -23,7 +25,7 @@ export default function HomePage({ onNavigate, externalAmount }) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [rates.usdt]);
 
   return (
     <>
