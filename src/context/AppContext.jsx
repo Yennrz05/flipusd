@@ -103,6 +103,40 @@ function laterIso(a, b) {
   return tb > ta ? b : a;
 }
 
+const USDT_REFRESH_MS = 60 * 60 * 1000;
+
+/**
+ * Guarda el valor USDT anterior cuando una consulta en vivo de Alcambio trae
+ * una tasa distinta a la última guardada, para mostrar el indicador de cambio.
+ * Si la consulta falla (se usa caché) se conserva el indicador existente.
+ */
+function usdtChangeTracking(prevRates, result) {
+  if (result.usdtSource !== 'alcambio') {
+    return {
+      usdtPrev: prevRates.usdtPrev ?? null,
+      usdtChangedAt: prevRates.usdtChangedAt ?? null,
+    };
+  }
+  const prevValue = Number(prevRates.usdt);
+  const nextValue = Number(result.usdt);
+  const hasReliablePrev =
+    Boolean(prevRates.usdtSource) &&
+    prevRates.usdtSource !== 'mock' &&
+    Number.isFinite(prevValue) &&
+    prevValue > 0;
+  const changed =
+    hasReliablePrev &&
+    Number.isFinite(nextValue) &&
+    nextValue > 0 &&
+    Math.round(prevValue * 100) !== Math.round(nextValue * 100);
+  return changed
+    ? {
+        usdtPrev: prevValue,
+        usdtChangedAt: result.usdtFetchedAt ?? new Date().toISOString(),
+      }
+    : { usdtPrev: null, usdtChangedAt: null };
+}
+
 function asStringId(value) {
   if (typeof value === 'string' && value) return value;
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
@@ -131,6 +165,8 @@ function normalizeRates(raw) {
     usdtUpdatedAt: asNullableIsoDate(src.usdtUpdatedAt),
     usdtFetchedAt: asNullableIsoDate(src.usdtFetchedAt),
     usdtSource: typeof src.usdtSource === 'string' ? src.usdtSource : null,
+    usdtPrev: toNullablePositive(src.usdtPrev),
+    usdtChangedAt: asNullableIsoDate(src.usdtChangedAt),
   };
   if (typeof src.source === 'string') rates.source = src.source;
   if (typeof src.manual === 'boolean') rates.manual = src.manual;
@@ -381,6 +417,7 @@ export function AppProvider({ children }) {
         const next = s.nextBcv && s.nextBcv.date <= today ? null : s.nextBcv;
         const stateDate = s.rates.bcvDate || '';
         const resultDate = result.bcvDate || '';
+        const usdtTracking = usdtChangeTracking(s.rates, result);
         // Si ya tenemos una tasa con fecha más reciente (por ejemplo la promovida
         // al cambiar el día), no retrocedemos BCV/Euro, pero sí actualizamos USDT.
         if (stateDate && (!resultDate || stateDate > resultDate)) {
@@ -390,6 +427,7 @@ export function AppProvider({ children }) {
             rates: {
               ...s.rates,
               ...usdtPatch,
+              ...usdtTracking,
               updatedAt: laterIso(s.rates.updatedAt, result.updatedAt),
               source: result.source,
             },
@@ -400,6 +438,7 @@ export function AppProvider({ children }) {
           nextBcv: next,
           rates: {
             ...usdtPatch,
+            ...usdtTracking,
             bcv: result.bcv,
             eur: result.eur,
             bcvDate: result.bcvDate ?? s.rates.bcvDate ?? null,
@@ -419,6 +458,14 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     syncRates();
+  }, [syncRates]);
+
+  // La tasa USDT se vuelve a consultar cada hora mientras la app esté abierta.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (navigator.onLine) syncRates();
+    }, USDT_REFRESH_MS);
+    return () => clearInterval(id);
   }, [syncRates]);
 
   // Al volver a la app/PWA (pestaña visible) se consulta de nuevo la tasa USDT
@@ -527,6 +574,8 @@ export function AppProvider({ children }) {
               usdtUpdatedAt: now,
               usdtFetchedAt: null,
               usdtSource: 'manual',
+              usdtPrev: null,
+              usdtChangedAt: null,
             }
           : {}),
         manual,

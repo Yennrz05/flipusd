@@ -5,6 +5,34 @@ function hasPositive(value) {
   return Number.isFinite(n) && n > 0;
 }
 
+/** Indica si la última consulta en vivo cambió la tasa USDT respecto a la anterior. */
+function hasUsdtChanged(rates) {
+  const cur = Number(rates?.usdt);
+  const prev = Number(rates?.usdtPrev);
+  return (
+    Number.isFinite(cur) &&
+    cur > 0 &&
+    Number.isFinite(prev) &&
+    prev > 0 &&
+    Math.round(cur * 100) !== Math.round(prev * 100)
+  );
+}
+
+/** Puntito indicador de que la tasa USDT cambió frente a la consulta anterior. */
+export function UsdtUpdateDot({ rates, className = '' }) {
+  if (!hasUsdtChanged(rates)) return null;
+  const when = rates?.usdtChangedAt ? ` · ${fmtDateTime(rates.usdtChangedAt)}` : '';
+  const meta = `Tasa USDT actualizada: antes ${fmtNum(rates.usdtPrev)} Bs${when}`;
+  return (
+    <span
+      className={`usdt-updated-dot${className ? ` ${className}` : ''}`}
+      role="img"
+      aria-label={meta}
+      title={meta}
+    />
+  );
+}
+
 /**
  * Línea compacta con los promedios Binance P2P (compra/venta) que usa USDT.
  * La tasa activa del conversor sigue siendo el promedio de ambos.

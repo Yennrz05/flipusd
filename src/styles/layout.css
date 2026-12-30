@@ -390,6 +390,7 @@
 
   .main-area--fill .rates-page > .rates-head,
   .main-area--fill .rates-page > .summary-cards,
+  .main-area--fill .rates-page > .rates-usdt-bar,
   .main-area--fill .rates-page > .bcv-next {
     flex: 0 0 auto;
   }

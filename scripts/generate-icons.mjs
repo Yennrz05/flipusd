@@ -33,12 +33,20 @@ await sharp(markBuf).resize(256, 256, { fit: 'contain', background: { r: 0, g: 0
   .toFile(path.join(publicDir, 'logo-mark.png'));
 console.log('generado logo-mark.png');
 
-/** Iconos de app: mark centrado sobre fondo transparente (sin fondo blanco). */
+const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
+const BRAND = { r: 139, g: 92, b: 246, alpha: 1 };
+
+/**
+ * Iconos de app.
+ * - `any` (Windows/escritorio): mark centrado sobre fondo TRANSPARENTE.
+ * - `maskable` (Android): fondo sólido de marca a sangre, como exige el formato
+ *   para que el sistema no rellene las esquinas con blanco al recortarlo.
+ */
 async function appIcon(file, size, { maskable = false } = {}) {
   const ratio = maskable ? 0.58 : 0.72;
   const inner = Math.round(size * ratio);
   const mark = await sharp(markBuf)
-    .resize(inner, inner, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .resize(inner, inner, { fit: 'contain', background: TRANSPARENT })
     .png()
     .toBuffer();
   const offset = Math.round((size - inner) / 2);
@@ -47,7 +55,7 @@ async function appIcon(file, size, { maskable = false } = {}) {
       width: size,
       height: size,
       channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
+      background: maskable ? BRAND : TRANSPARENT,
     },
   })
     .composite([{ input: mark, top: offset, left: offset }])
@@ -56,9 +64,11 @@ async function appIcon(file, size, { maskable = false } = {}) {
   console.log('generado', file);
 }
 
-await appIcon('pwa-192.png', 192);
-await appIcon('pwa-512.png', 512);
-await appIcon('maskable-512.png', 512, { maskable: true });
+// Los iconos "any" usan nombre versionado para obligar a Windows/Chromium a
+// descargar el icono transparente nuevo en lugar de reutilizar el viejo en caché.
+await appIcon('pwa-192-v2.png', 192);
+await appIcon('pwa-512-v2.png', 512);
+await appIcon('maskable-512-v2.png', 512, { maskable: true });
 await appIcon('apple-touch-icon.png', 180);
 await appIcon('favicon.png', 64);
 

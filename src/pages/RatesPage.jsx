@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon';
 import LineChart from '../components/home/TrendCard';
 import BcvNextToggle from '../components/BcvNextToggle';
-import { UsdtP2pDetails } from '../components/UsdtP2pInfo';
+import { UsdtP2pDetails, UsdtUpdateDot } from '../components/UsdtP2pInfo';
 import { useApp } from '../context/AppContext';
 import { getRateHistory, getRatesForDay } from '../services/ratesService';
 import { brechaBcvUsdt, brechaBcvEur, variation } from '../utils/calc';
@@ -183,13 +183,13 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
             <div className="rate-summary__name">
               <span className="dot dot--usdt" />
               USDT
+              <UsdtUpdateDot rates={rates} />
             </div>
             <span className={`chip ${prevVar(rates.usdt, points[points.length - 2]?.usdt) >= 0 ? 'chip--up' : 'chip--down'} num`}>
               {fmtPct(prevVar(rates.usdt, points[points.length - 2]?.usdt))}
             </span>
           </div>
           <div className="rate-summary__value num">{fmtNum(rates.usdt)} Bs</div>
-          <UsdtP2pDetails rates={rates} />
           <div className="rate-summary__gaps num">
             <span className="rate-summary__gap">Brecha BCV/USDT: {fmtNum(brechaBcvUsdt(previewRates), 2)}%</span>
           </div>
@@ -198,6 +198,16 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
           </div>
         </article>
       </div>
+
+      {Number(rates.usdtBuy) > 0 || Number(rates.usdtSell) > 0 ? (
+        <div className="rates-usdt-bar">
+          <span className="rates-usdt-bar__label">
+            <span className="dot dot--xs dot--usdt" />
+            USDT · Binance P2P
+          </span>
+          <UsdtP2pDetails rates={rates} />
+        </div>
+      ) : null}
 
       <div className="page-grid">
         <div className="col-7">

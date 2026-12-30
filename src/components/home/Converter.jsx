@@ -3,7 +3,7 @@ import Icon from '../Icon';
 import NumInput from '../NumInput';
 import ShareModal from '../ShareModal';
 import BcvNextToggle from '../BcvNextToggle';
-import { UsdtP2pDetails } from '../UsdtP2pInfo';
+import { UsdtP2pDetails, UsdtUpdateDot } from '../UsdtP2pInfo';
 import { useApp } from '../../context/AppContext';
 import { CURRENCY_INFO, equivalences } from '../../utils/calc';
 import { fmtCopy, fmtNum, fmtShareDateTime, fmtShortDate } from '../../utils/format';
@@ -255,7 +255,10 @@ export default function Converter({
             className={`pill-tab${base === key ? ' is-active' : ''}`}
             onClick={() => setBase(key)}
           >
-            {baseLabels[key]}
+            <span className="pill-tab__label">
+              {baseLabels[key]}
+              {key === 'USDT' ? <UsdtUpdateDot rates={previewRates} /> : null}
+            </span>
           </button>
         ))}
       </div>
@@ -314,6 +317,7 @@ export default function Converter({
                 <div className="eq-row__label">
                   <span className={`dot dot--xs dot--${row.dot}`} />
                   <span>{key === 'PROPIA' ? customRate?.name || 'Personalizada' : row.label}</span>
+                  {key === 'USDT' ? <UsdtUpdateDot rates={previewRates} /> : null}
                 </div>
                 <div className="eq-row__value">
                   <span className="eq-row__amount">
