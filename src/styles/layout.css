@@ -423,12 +423,27 @@
 
   .main-area--fill .rates-page .col-5 .card--calendar {
     padding: var(--gutter-lg);
-    gap: var(--gutter-md);
+    gap: 10px;
+    overflow: hidden;
   }
 
+  .main-area--fill .rates-page .col-5 .card--calendar .cal-head,
+  .main-area--fill .rates-page .col-5 .card--calendar .day-detail {
+    flex-shrink: 0;
+  }
+
+  /* El calendario ocupa todo el alto disponible de su card: sin scroll y sin encogerlo. */
   .main-area--fill .rates-page .col-5 .cal-grid {
-    margin-top: auto;
-    margin-bottom: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  .main-area--fill .rates-page .col-5 .cal-grid .cal-day {
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: var(--radius-lg);
   }
 
   .main-area--fill .rates-page .col-7 {
@@ -464,15 +479,6 @@
 
   .main-area .rates-page .col-5 .card--calendar .cal-grid {
     gap: 3px;
-  }
-
-  .main-area .rates-page .col-5 .card--calendar .cal-dow {
-    font-size: 10px;
-    line-height: 12px;
-  }
-
-  .main-area .rates-page .col-5 .card--calendar .cal-day {
-    font-size: 12px;
   }
 
   .main-area .rates-page .col-5 .card--calendar .day-detail {
