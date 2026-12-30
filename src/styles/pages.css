@@ -1026,6 +1026,7 @@
   justify-items: stretch;
   width: 100%;
   container-type: inline-size;
+  padding: 20px;
 }
 
 .cal-dow {

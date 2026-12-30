@@ -45,6 +45,10 @@
   --propia-bg: #f6edff;
   --propia-ink: #23005c;
   --propia-dot: #8b5cf6;
+  --buy-bg: #dcfce7;
+  --buy-ink: #14633f;
+  --sell-bg: #ffe7cf;
+  --sell-ink: #91430a;
 
   /* Estados */
   --success-bg: #beffdb;
@@ -135,6 +139,10 @@
   --propia-bg: #2e2745;
   --propia-ink: #ede4ff;
   --propia-dot: #a78bfa;
+  --buy-bg: #153d2b;
+  --buy-ink: #8ce7bc;
+  --sell-bg: #3f2814;
+  --sell-ink: #ffbd7a;
 
   --success-bg: #0f3a2a;
   --success-ink: #7fe3b6;

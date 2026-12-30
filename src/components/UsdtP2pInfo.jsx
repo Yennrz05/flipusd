@@ -59,14 +59,14 @@ export function UsdtP2pDetails({ rates, className = '' }) {
       aria-label={`Compra y venta Binance P2P. ${meta}`}
     >
       {hasBuy ? (
-        <span className="usdt-p2p__item" title="buyAverage">
+        <span className="usdt-p2p__item usdt-p2p__item--buy" title="buyAverage">
           <span className="usdt-p2p__label">Compra</span>
           <span className="usdt-p2p__value num">{fmtNum(buy)} Bs</span>
         </span>
       ) : null}
       {hasBuy && hasSell ? <span className="usdt-p2p__sep" aria-hidden="true" /> : null}
       {hasSell ? (
-        <span className="usdt-p2p__item" title="sellAverage">
+        <span className="usdt-p2p__item usdt-p2p__item--sell" title="sellAverage">
           <span className="usdt-p2p__label">Venta</span>
           <span className="usdt-p2p__value num">{fmtNum(sell)} Bs</span>
         </span>

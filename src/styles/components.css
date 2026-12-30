@@ -1082,12 +1082,22 @@
   min-width: 0;
   padding: 4px 9px;
   border-radius: var(--radius-md);
-  background: var(--usdt-bg);
-  color: var(--usdt-ink);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.rate-summary .usdt-p2p__item--buy {
+  background: var(--buy-bg);
+  color: var(--buy-ink);
+}
+
+.rate-summary .usdt-p2p__item--sell {
+  background: var(--sell-bg);
+  color: var(--sell-ink);
 }
 
 .rate-summary .usdt-p2p.is-stale .usdt-p2p__item {
-  box-shadow: inset 0 0 0 1px var(--usdt-dot);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
 }
 
 .rate-summary .usdt-p2p__sep {
