@@ -10,6 +10,15 @@ import {
 import * as ratesService from '../services/ratesService';
 import * as store from '../services/storageService';
 import { isBcvUpdateWindow, vetDayKey } from '../utils/vet';
+import { dayKey, fmtNum } from '../utils/format';
+import {
+  fromCents,
+  getWalletSummary,
+  roundMoney,
+  toCents,
+  walletBucketHasReferences,
+  walletHasNegativeBalance,
+} from '../utils/wallet';
 
 const AppContext = createContext(null);
 
@@ -55,6 +64,7 @@ const EMPTY_STATE = {
   lists: [],
   activeListId: null,
   history: [],
+  wallet: { buckets: [], movements: [] },
 };
 
 function isObject(value) {
@@ -255,6 +265,102 @@ function normalizeHistory(raw) {
   return result;
 }
 
+/** Deja la cartera con una forma segura aunque el dato guardado esté dañado o viejo. */
+function normalizeWallet(raw) {
+  const src = isObject(raw) ? raw : {};
+  const now = new Date().toISOString();
+
+  const buckets = [];
+  const usedBucketIds = new Set();
+  const rawBuckets = Array.isArray(src.buckets) ? src.buckets : [];
+  for (const entry of rawBuckets) {
+    if (!isObject(entry)) continue;
+    let id = asStringId(entry.id) ?? uid('bucket');
+    while (usedBucketIds.has(id)) id = uid('bucket');
+    usedBucketIds.add(id);
+    const name =
+      typeof entry.name === 'string' && entry.name.trim()
+        ? entry.name.trim().slice(0, 60)
+        : 'Subdivisión';
+    buckets.push({ id, name, createdAt: asIsoDate(entry.createdAt, now) });
+  }
+  const bucketIds = new Set(buckets.map((bucket) => bucket.id));
+
+  const movements = [];
+  const usedMovementIds = new Set();
+  const rawMovements = Array.isArray(src.movements) ? src.movements : [];
+  for (const entry of rawMovements) {
+    if (!isObject(entry)) continue;
+    let id = asStringId(entry.id) ?? uid('mov');
+    while (usedMovementIds.has(id)) id = uid('mov');
+    const date = asDateKey(entry.date) ?? dayKey(now);
+    const note = typeof entry.note === 'string' ? entry.note.trim().slice(0, 240) : '';
+    const createdAt = asIsoDate(entry.createdAt, `${date}T12:00:00.000Z`);
+
+    if (entry.type === 'income') {
+      const method = entry.method === 'bpay' ? 'bpay' : entry.method === 'compra' ? 'compra' : null;
+      if (!method) continue;
+      const rawAllocations = Array.isArray(entry.allocations) ? entry.allocations : [];
+      const merged = new Map();
+      for (const alloc of rawAllocations) {
+        if (!isObject(alloc)) continue;
+        const bucketId = asStringId(alloc.bucketId);
+        if (!bucketId || !bucketIds.has(bucketId)) continue;
+        const cents = toCents(alloc.amount);
+        if (cents <= 0) continue;
+        merged.set(bucketId, (merged.get(bucketId) ?? 0) + cents);
+      }
+      const allocations = [...merged.entries()].map(([bucketId, cents]) => ({
+        bucketId,
+        amount: fromCents(cents),
+      }));
+      const totalCents = [...merged.values()].reduce((sum, cents) => sum + cents, 0);
+      if (totalCents <= 0) continue;
+      const amount = fromCents(totalCents);
+      const price = method === 'compra' ? toNullablePositive(entry.price) : null;
+      movements.push({
+        id,
+        type: 'income',
+        method,
+        amount,
+        price: price == null ? null : roundMoney(price),
+        totalBs: price == null ? null : roundMoney(amount * price),
+        date,
+        note,
+        createdAt,
+        allocations,
+      });
+      usedMovementIds.add(id);
+    } else if (entry.type === 'transfer') {
+      const fromBucketId = asStringId(entry.fromBucketId);
+      const toBucketId = asStringId(entry.toBucketId);
+      const amount = roundMoney(entry.amount);
+      if (!fromBucketId || !toBucketId || fromBucketId === toBucketId) continue;
+      if (!bucketIds.has(fromBucketId) || !bucketIds.has(toBucketId)) continue;
+      if (toCents(amount) <= 0) continue;
+      movements.push({
+        id,
+        type: 'transfer',
+        amount,
+        fromBucketId,
+        toBucketId,
+        date,
+        note,
+        createdAt,
+      });
+      usedMovementIds.add(id);
+    } else if (entry.type === 'withdraw') {
+      const bucketId = asStringId(entry.bucketId);
+      const amount = roundMoney(entry.amount);
+      if (!bucketId || !bucketIds.has(bucketId) || toCents(amount) <= 0) continue;
+      movements.push({ id, type: 'withdraw', amount, bucketId, date, note, createdAt });
+      usedMovementIds.add(id);
+    }
+  }
+
+  return { buckets, movements };
+}
+
 /** Limpia y valida la tasa del siguiente día guardada para uso sin conexión. */
 function normalizeNextBcv(raw) {
   if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || ''))) return null;
@@ -310,6 +416,7 @@ function normalizeState(raw) {
     ? storedActiveId
     : (lists[0]?.id ?? null);
   const history = normalizeHistory(raw.history);
+  const wallet = normalizeWallet(raw.wallet);
   const nextBcv = normalizeNextBcv(raw.nextBcv);
   const promoted = promoteNextIntoRates(rates, nextBcv, vetDayKey());
   return {
@@ -318,6 +425,7 @@ function normalizeState(raw) {
     lists,
     activeListId,
     history,
+    wallet,
     nextBcv: promoted.nextBcv,
   };
 }
@@ -329,6 +437,7 @@ function readPersistedState() {
     lists: store.load('lists', []),
     activeListId: store.load('activeListId', null),
     history: store.load('history', []),
+    wallet: store.load('wallet', null),
     nextBcv: store.load('nextBcv', null),
   });
 }
@@ -390,6 +499,7 @@ export function AppProvider({ children }) {
     store.save('lists', state.lists);
     store.save('activeListId', state.activeListId);
     store.save('history', state.history);
+    store.save('wallet', state.wallet);
     store.save('nextBcv', state.nextBcv);
   }, [state]);
 
@@ -699,6 +809,230 @@ export function AppProvider({ children }) {
     }));
   }, []);
 
+  /* ---------------- Cartera USDT ---------------- */
+
+  const addWalletBucket = useCallback((rawName) => {
+    const name = typeof rawName === 'string' ? rawName.trim().replace(/\s+/g, ' ').slice(0, 60) : '';
+    if (!name) return { ok: false, error: 'Escribe un nombre para la subdivisión.' };
+    const wallet = stateRef.current.wallet;
+    const lower = name.toLowerCase();
+    if (wallet.buckets.some((bucket) => bucket.name.toLowerCase() === lower)) {
+      return { ok: false, error: 'Ya existe una subdivisión con ese nombre.' };
+    }
+    const bucket = { id: uid('bucket'), name, createdAt: new Date().toISOString() };
+    setState((s) => ({
+      ...s,
+      wallet: { ...s.wallet, buckets: [...s.wallet.buckets, bucket] },
+    }));
+    return { ok: true, bucket };
+  }, []);
+
+  const renameWalletBucket = useCallback((bucketId, rawName) => {
+    const name = typeof rawName === 'string' ? rawName.trim().replace(/\s+/g, ' ').slice(0, 60) : '';
+    if (!name) return { ok: false, error: 'Escribe un nombre para la subdivisión.' };
+    const wallet = stateRef.current.wallet;
+    const target = wallet.buckets.find((bucket) => bucket.id === bucketId);
+    if (!target) return { ok: false, error: 'La subdivisión ya no existe.' };
+    const lower = name.toLowerCase();
+    if (wallet.buckets.some((bucket) => bucket.id !== bucketId && bucket.name.toLowerCase() === lower)) {
+      return { ok: false, error: 'Ya existe una subdivisión con ese nombre.' };
+    }
+    if (target.name === name) return { ok: true };
+    setState((s) => ({
+      ...s,
+      wallet: {
+        ...s.wallet,
+        buckets: s.wallet.buckets.map((bucket) =>
+          bucket.id === bucketId ? { ...bucket, name } : bucket,
+        ),
+      },
+    }));
+    return { ok: true };
+  }, []);
+
+  const deleteWalletBucket = useCallback((bucketId) => {
+    const wallet = stateRef.current.wallet;
+    const bucket = wallet.buckets.find((entry) => entry.id === bucketId);
+    if (!bucket) return { ok: false, error: 'La subdivisión ya no existe.' };
+    const summary = getWalletSummary(wallet);
+    if (toCents(summary.balances[bucketId] ?? 0) !== 0) {
+      return {
+        ok: false,
+        error: 'Mueve o retira su saldo antes de eliminar la subdivisión.',
+      };
+    }
+    if (walletBucketHasReferences(wallet, bucketId)) {
+      return {
+        ok: false,
+        error: 'No se puede eliminar: la subdivisión tiene movimientos en el historial.',
+      };
+    }
+    setState((s) => ({
+      ...s,
+      wallet: {
+        ...s.wallet,
+        buckets: s.wallet.buckets.filter((entry) => entry.id !== bucketId),
+      },
+    }));
+    return { ok: true };
+  }, []);
+
+  const addWalletIncome = useCallback((payload) => {
+    const wallet = stateRef.current.wallet;
+    if (!wallet.buckets.length) {
+      return { ok: false, error: 'Crea primero una subdivisión para asignar el ingreso.' };
+    }
+    const method =
+      payload?.method === 'bpay' ? 'bpay' : payload?.method === 'compra' ? 'compra' : null;
+    if (!method) return { ok: false, error: 'Selecciona el método del ingreso.' };
+
+    const amountCents = toCents(payload?.amount);
+    if (amountCents <= 0) return { ok: false, error: 'El monto debe ser mayor a 0 USDT.' };
+
+    const merged = new Map();
+    const rawAllocations = Array.isArray(payload?.allocations) ? payload.allocations : [];
+    for (const alloc of rawAllocations) {
+      if (!alloc) continue;
+      const bucket = wallet.buckets.find((entry) => entry.id === alloc.bucketId);
+      if (!bucket) return { ok: false, error: 'Una subdivisión del reparto ya no existe.' };
+      const cents = toCents(alloc.amount);
+      if (cents <= 0) {
+        return { ok: false, error: 'Cada subdivisión del reparto debe tener un monto mayor a 0 USDT.' };
+      }
+      merged.set(bucket.id, (merged.get(bucket.id) ?? 0) + cents);
+    }
+    if (!merged.size) {
+      return { ok: false, error: 'Asigna el ingreso a por lo menos una subdivisión.' };
+    }
+    const allocatedCents = [...merged.values()].reduce((sum, cents) => sum + cents, 0);
+    if (allocatedCents !== amountCents) {
+      return { ok: false, error: 'El reparto debe sumar exactamente el monto del ingreso.' };
+    }
+
+    let price = null;
+    let totalBs = null;
+    if (method === 'compra') {
+      const priceCents = toCents(payload?.price);
+      if (priceCents <= 0) {
+        return { ok: false, error: 'Indica el precio por USDT de la compra.' };
+      }
+      price = fromCents(priceCents);
+      totalBs = roundMoney(fromCents(amountCents) * price);
+    }
+
+    const amount = fromCents(amountCents);
+    const movement = {
+      id: uid('mov'),
+      type: 'income',
+      method,
+      amount,
+      price,
+      totalBs,
+      date: asDateKey(payload?.date) ?? dayKey(),
+      note: typeof payload?.note === 'string' ? payload.note.trim().slice(0, 240) : '',
+      createdAt: new Date().toISOString(),
+      allocations: [...merged.entries()].map(([bucketId, cents]) => ({
+        bucketId,
+        amount: fromCents(cents),
+      })),
+    };
+    setState((s) => ({
+      ...s,
+      wallet: { ...s.wallet, movements: [movement, ...s.wallet.movements] },
+    }));
+    return { ok: true, movement };
+  }, []);
+
+  const addWalletTransfer = useCallback((payload) => {
+    const wallet = stateRef.current.wallet;
+    const from = wallet.buckets.find((bucket) => bucket.id === payload?.fromBucketId);
+    const to = wallet.buckets.find((bucket) => bucket.id === payload?.toBucketId);
+    if (!from || !to) return { ok: false, error: 'Selecciona subdivisiones válidas.' };
+    if (from.id === to.id) {
+      return { ok: false, error: 'Elige una subdivisión de destino distinta.' };
+    }
+    const amountCents = toCents(payload?.amount);
+    if (amountCents <= 0) return { ok: false, error: 'El monto debe ser mayor a 0 USDT.' };
+    const summary = getWalletSummary(wallet);
+    const availableCents = toCents(summary.balances[from.id] ?? 0);
+    if (amountCents > availableCents) {
+      return {
+        ok: false,
+        error: `Saldo insuficiente en ${from.name}. Disponible: ${fmtNum(fromCents(Math.max(0, availableCents)))} USDT.`,
+      };
+    }
+    const movement = {
+      id: uid('mov'),
+      type: 'transfer',
+      amount: fromCents(amountCents),
+      fromBucketId: from.id,
+      toBucketId: to.id,
+      date: asDateKey(payload?.date) ?? dayKey(),
+      note: typeof payload?.note === 'string' ? payload.note.trim().slice(0, 240) : '',
+      createdAt: new Date().toISOString(),
+    };
+    setState((s) => ({
+      ...s,
+      wallet: { ...s.wallet, movements: [movement, ...s.wallet.movements] },
+    }));
+    return { ok: true, movement };
+  }, []);
+
+  const addWalletWithdraw = useCallback((payload) => {
+    const wallet = stateRef.current.wallet;
+    const bucket = wallet.buckets.find((entry) => entry.id === payload?.bucketId);
+    if (!bucket) return { ok: false, error: 'Selecciona una subdivisión válida.' };
+    const amountCents = toCents(payload?.amount);
+    if (amountCents <= 0) return { ok: false, error: 'El monto debe ser mayor a 0 USDT.' };
+    const summary = getWalletSummary(wallet);
+    const availableCents = toCents(summary.balances[bucket.id] ?? 0);
+    if (amountCents > availableCents) {
+      return {
+        ok: false,
+        error: `Saldo insuficiente en ${bucket.name}. Disponible: ${fmtNum(fromCents(Math.max(0, availableCents)))} USDT.`,
+      };
+    }
+    const movement = {
+      id: uid('mov'),
+      type: 'withdraw',
+      amount: fromCents(amountCents),
+      bucketId: bucket.id,
+      date: asDateKey(payload?.date) ?? dayKey(),
+      note: typeof payload?.note === 'string' ? payload.note.trim().slice(0, 240) : '',
+      createdAt: new Date().toISOString(),
+    };
+    setState((s) => ({
+      ...s,
+      wallet: { ...s.wallet, movements: [movement, ...s.wallet.movements] },
+    }));
+    return { ok: true, movement };
+  }, []);
+
+  const removeWalletMovement = useCallback((movementId) => {
+    const wallet = stateRef.current.wallet;
+    const target = wallet.movements.find((movement) => movement.id === movementId);
+    if (!target) return { ok: false, error: 'El movimiento ya no existe.' };
+    const nextWallet = {
+      ...wallet,
+      movements: wallet.movements.filter((movement) => movement.id !== movementId),
+    };
+    if (walletHasNegativeBalance(nextWallet)) {
+      return {
+        ok: false,
+        error:
+          'No se puede eliminar: el saldo de una subdivisión quedaría negativo. Ajusta o elimina primero los movimientos posteriores.',
+      };
+    }
+    setState((s) => ({
+      ...s,
+      wallet: {
+        ...s.wallet,
+        movements: s.wallet.movements.filter((movement) => movement.id !== movementId),
+      },
+    }));
+    return { ok: true };
+  }, []);
+
   /* ---------------- Historial ---------------- */
 
   const pushHistory = useCallback((entry) => {
@@ -759,6 +1093,13 @@ export function AppProvider({ children }) {
       addItem,
       updateItem,
       removeItem,
+      addWalletBucket,
+      renameWalletBucket,
+      deleteWalletBucket,
+      addWalletIncome,
+      addWalletTransfer,
+      addWalletWithdraw,
+      removeWalletMovement,
       pushHistory,
       removeHistory,
       clearHistory,
@@ -789,6 +1130,13 @@ export function AppProvider({ children }) {
       addItem,
       updateItem,
       removeItem,
+      addWalletBucket,
+      renameWalletBucket,
+      deleteWalletBucket,
+      addWalletIncome,
+      addWalletTransfer,
+      addWalletWithdraw,
+      removeWalletMovement,
       pushHistory,
       removeHistory,
       clearHistory,

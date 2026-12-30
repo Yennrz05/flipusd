@@ -9,13 +9,16 @@ import HomePage from './pages/HomePage';
 import ListsPage from './pages/ListsPage';
 import HistoryPage from './pages/HistoryPage';
 import RatesPage from './pages/RatesPage';
+import WalletPage from './pages/WalletPage';
+
+const PAGES = ['inicio', 'cartera', 'listas', 'historial', 'tasas'];
 
 function Shell() {
   const { ratesNotice, syncRates, isRefreshingRates, ratesSource } = useApp();
   const { notify } = useDialog();
   const [page, setPage] = useState(() => {
     const hash = window.location.hash.replace('#', '');
-    return ['inicio', 'listas', 'historial', 'tasas'].includes(hash) ? hash : 'inicio';
+    return PAGES.includes(hash) ? hash : 'inicio';
   });
   const [editRates, setEditRates] = useState(false);
   const [addCustom, setAddCustom] = useState(false);
@@ -31,7 +34,7 @@ function Shell() {
   useEffect(() => {
     const onHash = () => {
       const hash = window.location.hash.replace('#', '');
-      if (['inicio', 'listas', 'historial', 'tasas'].includes(hash)) setPage(hash);
+      if (PAGES.includes(hash)) setPage(hash);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -88,6 +91,7 @@ function Shell() {
         {page === 'inicio' ? (
           <HomePage onNavigate={navigate} externalAmount={converterSeed} />
         ) : null}
+        {page === 'cartera' ? <WalletPage showToast={showToast} /> : null}
         {page === 'listas' ? <ListsPage showToast={showToast} /> : null}
         {page === 'historial' ? (
           <HistoryPage showToast={showToast} onReuseAmount={reuseAmount} onNavigate={navigate} />

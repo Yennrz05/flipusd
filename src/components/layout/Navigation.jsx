@@ -4,6 +4,7 @@ import { useTheme } from '../../context/ThemeContext';
 
 const NAV = [
   { id: 'inicio', label: 'Inicio', icon: 'home' },
+  { id: 'cartera', label: 'Cartera USDT', short: 'Cartera', icon: 'wallet' },
   { id: 'listas', label: 'Listas', icon: 'list' },
   { id: 'historial', label: 'Historial', icon: 'history' },
   { id: 'tasas', label: 'Tasas / Gráficas', short: 'Tasas', icon: 'chart' },

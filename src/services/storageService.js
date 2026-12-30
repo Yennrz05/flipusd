@@ -47,6 +47,7 @@ export function exportAll() {
       customRate: load('customRate', null),
       lists: load('lists', []),
       history: load('history', []),
+      wallet: load('wallet', null),
       prefs: load('prefs', null),
       sharePrefs: load('sharePrefs', null),
     },
@@ -59,11 +60,12 @@ export function importAll(payload) {
     if (!payload || payload.app !== 'FlipUSD' || !payload.data) {
       return { ok: false, error: 'Archivo de respaldo no válido.' };
     }
-    const { rates, customRate, lists, history, prefs, sharePrefs } = payload.data;
+    const { rates, customRate, lists, history, wallet, prefs, sharePrefs } = payload.data;
     if (rates) save('rates', rates);
     if (customRate) save('customRate', customRate);
     if (lists) save('lists', lists);
     if (history) save('history', history);
+    if (wallet) save('wallet', wallet);
     if (prefs) save('prefs', prefs);
     if (sharePrefs) save('sharePrefs', sharePrefs);
     return { ok: true };
