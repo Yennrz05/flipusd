@@ -288,6 +288,7 @@ export default function Converter({
           value={amount}
           onChange={setAmount}
           unit={info.symbol}
+          groupThousands
           aria-label={labelMonto}
         />
         {base === 'USDT' ? <UsdtP2pDetails rates={previewRates} /> : null}

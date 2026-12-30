@@ -1063,36 +1063,33 @@
   flex-shrink: 0;
 }
 
-/* Detalle P2P de USDT fuera de las tarjetas para mantenerlas parejas. */
-.rates-usdt-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gutter-xs) var(--gutter-md);
-  padding: 7px var(--gutter-lg);
-  border-radius: var(--radius-lg);
-  background: var(--surface-inset);
-  border: 1px solid var(--outline-variant);
+/* En la tarjeta de resumen va en dos columnas compactas dentro de su card. */
+.rate-summary .usdt-p2p {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+  width: 100%;
+  padding: 5px 8px;
 }
 
-.rates-usdt-bar__label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gutter-sm);
+.rate-summary .usdt-p2p__item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.rate-summary .usdt-p2p__sep {
+  display: none;
+}
+
+.rate-summary .usdt-p2p__label {
+  font-size: 9.5px;
+  line-height: 12px;
+}
+
+.rate-summary .usdt-p2p__value {
   font-size: 11px;
-  line-height: 16px;
-  letter-spacing: 0.2px;
-  font-weight: 600;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.rates-usdt-bar .usdt-p2p {
-  width: auto;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  line-height: 15px;
 }
 
 /* + IVA / + IGTF junto al monto para que se note cuando están activos */

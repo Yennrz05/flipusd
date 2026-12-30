@@ -38,6 +38,55 @@ function normalizeRaw(candidate, decimals) {
   return `${intPart},${decPart.padEnd(decimals, '0')}`;
 }
 
+/** Agrega el punto de miles a la parte entera: "1900" → "1.900". */
+function groupDigits(intPart) {
+  return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/** Texto que se muestra mientras se edita, con punto de miles opcional. */
+function formatEditingRaw(raw, groupThousands) {
+  if (!groupThousands) return raw;
+  const commaIdx = raw.indexOf(',');
+  if (commaIdx === -1) return groupDigits(raw);
+  return `${groupDigits(raw.slice(0, commaIdx))}${raw.slice(commaIdx)}`;
+}
+
+/** Convierte una posición del texto visible (con puntos de miles) a posición del raw. */
+function rawIndexFromDisplay(display, displayPos) {
+  const end = Math.max(0, Math.min(display.length, Number(displayPos) || 0));
+  let count = 0;
+  for (let i = 0; i < end; i++) {
+    const ch = display[i];
+    if (ch === ',' || (ch >= '0' && ch <= '9')) count++;
+  }
+  return count;
+}
+
+/** Convierte una posición del raw sin puntos a la posición visible equivalente. */
+function displayIndexFromRaw(raw, rawPos, groupThousands) {
+  const target = Math.max(0, Math.min(rawPos, raw.length));
+  if (!groupThousands) return target;
+  const display = formatEditingRaw(raw, true);
+  let seen = 0;
+  let i = 0;
+  for (; i < display.length; i++) {
+    const ch = display[i];
+    if (ch === ',' || (ch >= '0' && ch <= '9')) {
+      if (seen >= target) break;
+      seen++;
+    }
+  }
+  return i;
+}
+
+/** Quita los puntos de miles del texto visible antes de normalizarlo. */
+function stripDisplayGrouping(text) {
+  const s = String(text);
+  const commaIdx = s.indexOf(',');
+  if (commaIdx !== -1) return `${s.slice(0, commaIdx).replace(/\./g, '')}${s.slice(commaIdx)}`;
+  return s.replace(/\./g, '');
+}
+
 /**
  * Calcula dónde debe quedar el cursor dentro del texto normalizado.
  * Si el cursor está antes de la coma, los dígitos se agregan a la parte
@@ -124,6 +173,7 @@ export default function NumInput({
   decimals = 2,
   unit = '',
   clearable = true,
+  groupThousands = false,
   className = '',
   ...rest
 }) {
@@ -137,10 +187,29 @@ export default function NumInput({
   const selectDecimalsRef = useRef(false);
   const pendingDecimalsRef = useRef(false);
   const pointerFocusRef = useRef(false);
+  const clearFocusRef = useRef(false);
 
   const setRawValue = (next) => {
     rawRef.current = next;
     setRaw(next);
+  };
+
+  /** Selección actual del input traducida a posiciones del raw sin puntos de miles. */
+  const selectionRawFor = (el, current) => {
+    if (!el) return { start: current.length, end: current.length };
+    const display = formatEditingRaw(current, groupThousands);
+    const startDisplay = el.selectionStart ?? display.length;
+    const endDisplay = el.selectionEnd ?? display.length;
+    if (!groupThousands) {
+      return {
+        start: Math.max(0, Math.min(startDisplay, current.length)),
+        end: Math.max(0, Math.min(endDisplay, current.length)),
+      };
+    }
+    return {
+      start: Math.max(0, Math.min(rawIndexFromDisplay(display, startDisplay), current.length)),
+      end: Math.max(0, Math.min(rawIndexFromDisplay(display, endDisplay), current.length)),
+    };
   };
 
   // Si el valor cambia desde fuera (atajos, calculadora, historial) mientras se edita.
@@ -159,23 +228,28 @@ export default function NumInput({
     if (selectDecimalsRef.current) {
       selectDecimalsRef.current = false;
       const commaIdx = raw.indexOf(',');
-      if (commaIdx !== -1) el.setSelectionRange(commaIdx + 1, raw.length);
+      if (commaIdx !== -1) {
+        const startPos = displayIndexFromRaw(raw, commaIdx + 1, groupThousands);
+        const endPos = displayIndexFromRaw(raw, raw.length, groupThousands);
+        el.setSelectionRange(startPos, endPos);
+      }
       return;
     }
     if (!selectAllRef.current) return;
     selectAllRef.current = false;
     el.select();
-  }, [editing, raw]);
+  }, [editing, raw, groupThousands]);
 
   // Restaura el cursor después de normalizar el texto.
   useLayoutEffect(() => {
     if (!editing || caretRef.current == null) return;
     const el = inputRef.current;
     if (!el) return;
-    const pos = Math.max(0, Math.min(caretRef.current, raw.length));
+    const rawPos = Math.max(0, Math.min(caretRef.current, raw.length));
+    const pos = displayIndexFromRaw(raw, rawPos, groupThousands);
     el.setSelectionRange(pos, pos);
     caretRef.current = null;
-  }, [raw, editing]);
+  }, [raw, editing, groupThousands]);
 
   const commitCandidate = (candidate, caretPos) => {
     const clean = normalizeRaw(candidate, decimals);
@@ -184,7 +258,8 @@ export default function NumInput({
     setRawValue(clean);
     onChange?.(parseRaw(clean));
     if (prev === clean && inputRef.current) {
-      const pos = Math.max(0, Math.min(caret, clean.length));
+      const rawPos = Math.max(0, Math.min(caret, clean.length));
+      const pos = displayIndexFromRaw(clean, rawPos, groupThousands);
       inputRef.current.setSelectionRange(pos, pos);
       caretRef.current = null;
     } else {
@@ -205,8 +280,9 @@ export default function NumInput({
         return;
       }
     }
-    const start = pristineRef.current ? 0 : (el?.selectionStart ?? current.length);
-    const end = pristineRef.current ? current.length : (el?.selectionEnd ?? current.length);
+    const sel = selectionRawFor(el, current);
+    const start = pristineRef.current ? 0 : sel.start;
+    const end = pristineRef.current ? current.length : sel.end;
     pristineRef.current = false;
     const candidate = current.slice(0, start) + text + current.slice(end);
     commitCandidate(candidate, start + text.length);
@@ -237,12 +313,14 @@ export default function NumInput({
       // La coma ya existe: conserva el texto (incluidos los 00) y, si había
       // selección o el cursor estaba antes de la coma, lo lleva a los decimales.
       if (el) {
-        const start = wasPristine ? 0 : (el.selectionStart ?? current.length);
-        const end = wasPristine ? current.length : (el.selectionEnd ?? current.length);
+        const sel = selectionRawFor(el, current);
+        const start = wasPristine ? 0 : sel.start;
+        const end = wasPristine ? current.length : sel.end;
         if (start !== end || start <= commaIdx) {
           pendingDecimalsRef.current = true;
           caretRef.current = null;
-          el.setSelectionRange(commaIdx + 1, commaIdx + 1);
+          const pos = displayIndexFromRaw(current, commaIdx + 1, groupThousands);
+          el.setSelectionRange(pos, pos);
         }
       }
       return;
@@ -258,8 +336,9 @@ export default function NumInput({
       e.preventDefault();
       const el = inputRef.current;
       const current = rawRef.current;
-      const start = pristineRef.current ? 0 : (el?.selectionStart ?? current.length);
-      const end = pristineRef.current ? current.length : (el?.selectionEnd ?? current.length);
+      const sel = selectionRawFor(el, current);
+      const start = pristineRef.current ? 0 : sel.start;
+      const end = pristineRef.current ? current.length : sel.end;
       pristineRef.current = false;
       if (start !== end) {
         commitCandidate(current.slice(0, start) + current.slice(end), start);
@@ -307,8 +386,9 @@ export default function NumInput({
     e.preventDefault();
     const el = inputRef.current;
     const current = rawRef.current;
-    const start = pristineRef.current ? 0 : (el?.selectionStart ?? current.length);
-    const end = pristineRef.current ? current.length : (el?.selectionEnd ?? current.length);
+    const sel = selectionRawFor(el, current);
+    const start = pristineRef.current ? 0 : sel.start;
+    const end = pristineRef.current ? current.length : sel.end;
     pristineRef.current = false;
     pendingDecimalsRef.current = false;
     const candidate = current.slice(0, start) + pasted + current.slice(end);
@@ -339,14 +419,17 @@ export default function NumInput({
       // La coma/el punto no deben reemplazar la selección ni borrar los 00.
       const commaIdx = current.indexOf(',');
       const wasPristine = pristineRef.current;
-      const start = wasPristine ? 0 : (el?.selectionStart ?? current.length);
-      const end = wasPristine ? current.length : (el?.selectionEnd ?? current.length);
+      const sel = selectionRawFor(el, current);
+      const start = wasPristine ? 0 : sel.start;
+      const end = wasPristine ? current.length : sel.end;
       pristineRef.current = false;
       if (el) {
-        if (el.value !== current) el.value = current;
+        const displayCurrent = formatEditingRaw(current, groupThousands);
+        if (el.value !== displayCurrent) el.value = displayCurrent;
         if (start !== end || start <= commaIdx) {
           pendingDecimalsRef.current = true;
-          el.setSelectionRange(commaIdx + 1, commaIdx + 1);
+          const pos = displayIndexFromRaw(current, commaIdx + 1, groupThousands);
+          el.setSelectionRange(pos, pos);
         }
       }
       caretRef.current = null;
@@ -393,14 +476,18 @@ export default function NumInput({
       }
     }
 
-    const next = normalizeRaw(rawTarget, decimals);
+    const rawTargetClean = groupThousands ? stripDisplayGrouping(rawTarget) : rawTarget;
+    const caretTarget = groupThousands ? rawIndexFromDisplay(rawTarget, caretAfter) : caretAfter;
+    const next = normalizeRaw(rawTargetClean, decimals);
     pristineRef.current = false;
     setRawValue(next);
     onChange?.(parseRaw(next));
-    caretRef.current = caretInNormalized(rawTarget, caretAfter, next, decimals);
+    caretRef.current = caretInNormalized(rawTargetClean, caretTarget, next, decimals);
   };
 
-  const displayValue = editing ? raw : fmtNum(Number(value) || 0, decimals);
+  const displayValue = editing
+    ? formatEditingRaw(raw, groupThousands)
+    : fmtNum(Number(value) || 0, decimals);
 
   return (
     <div className={`num-input-wrap ${className}`.trim()} data-unit={unit || undefined}>
@@ -435,7 +522,15 @@ export default function NumInput({
               e.preventDefault();
               pendingDecimalsRef.current = true;
               const commaIdx = rawRef.current.indexOf(',');
-              if (commaIdx !== -1) el.setSelectionRange(commaIdx + 1, rawRef.current.length);
+              if (commaIdx !== -1) {
+                const startPos = displayIndexFromRaw(rawRef.current, commaIdx + 1, groupThousands);
+                const endPos = displayIndexFromRaw(
+                  rawRef.current,
+                  rawRef.current.length,
+                  groupThousands,
+                );
+                el.setSelectionRange(startPos, endPos);
+              }
             } else {
               pendingDecimalsRef.current = false;
               if (afterText) {
@@ -443,7 +538,8 @@ export default function NumInput({
                 // escribir siempre modifique la parte entera.
                 e.preventDefault();
                 const commaIdx = rawRef.current.indexOf(',');
-                const pos = commaIdx === -1 ? rawRef.current.length : commaIdx;
+                const rawPos = commaIdx === -1 ? rawRef.current.length : commaIdx;
+                const pos = displayIndexFromRaw(rawRef.current, rawPos, groupThousands);
                 el.setSelectionRange(pos, pos);
               }
             }
@@ -458,6 +554,8 @@ export default function NumInput({
         }}
         onFocus={(e) => {
           const fromDecimalClick = pointerFocusRef.current;
+          const focusValue = clearFocusRef.current ? 0 : value;
+          clearFocusRef.current = false;
           pointerFocusRef.current = false;
           pristineRef.current = !fromDecimalClick;
           selectAllRef.current = !fromDecimalClick;
@@ -465,7 +563,7 @@ export default function NumInput({
           pendingDecimalsRef.current = fromDecimalClick;
           caretRef.current = null;
           setEditing(true);
-          setRawValue(toRaw(value, decimals));
+          setRawValue(toRaw(focusValue, decimals));
           rest.onFocus?.(e);
         }}
         onBlur={(e) => {
@@ -485,11 +583,28 @@ export default function NumInput({
           aria-label="Borrar todo"
           title="Borrar todo"
           onClick={() => {
-            setEditing(false);
+            const el = inputRef.current;
             pendingDecimalsRef.current = false;
-            setRawValue('');
+            clearFocusRef.current = true;
             onChange?.(0);
-            inputRef.current?.focus();
+            if (el && el.ownerDocument?.activeElement !== el) {
+              el.focus({ preventScroll: true });
+              return;
+            }
+            clearFocusRef.current = false;
+            pristineRef.current = true;
+            selectDecimalsRef.current = false;
+            caretRef.current = null;
+            const nextRaw = toRaw(0, decimals);
+            if (editing && rawRef.current === nextRaw) {
+              selectAllRef.current = false;
+              setRawValue(nextRaw);
+              el?.select();
+              return;
+            }
+            selectAllRef.current = true;
+            setEditing(true);
+            setRawValue(nextRaw);
           }}
         >
           <Icon name="backspace" size={18} />

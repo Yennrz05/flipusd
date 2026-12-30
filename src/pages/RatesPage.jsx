@@ -190,24 +190,12 @@ export default function RatesPage({ onNavigate, onEditRates, onAddCustom }) {
             </span>
           </div>
           <div className="rate-summary__value num">{fmtNum(rates.usdt)} Bs</div>
-          <div className="rate-summary__gaps num">
-            <span className="rate-summary__gap">Brecha BCV/USDT: {fmtNum(brechaBcvUsdt(previewRates), 2)}%</span>
-          </div>
+          <UsdtP2pDetails rates={rates} />
           <div className="rate-summary__prev num">
             Día anterior: {fmtNum(points[points.length - 2]?.usdt ?? rates.usdt)} Bs
           </div>
         </article>
       </div>
-
-      {Number(rates.usdtBuy) > 0 || Number(rates.usdtSell) > 0 ? (
-        <div className="rates-usdt-bar">
-          <span className="rates-usdt-bar__label">
-            <span className="dot dot--xs dot--usdt" />
-            USDT · Binance P2P
-          </span>
-          <UsdtP2pDetails rates={rates} />
-        </div>
-      ) : null}
 
       <div className="page-grid">
         <div className="col-7">

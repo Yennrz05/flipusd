@@ -390,7 +390,6 @@
 
   .main-area--fill .rates-page > .rates-head,
   .main-area--fill .rates-page > .summary-cards,
-  .main-area--fill .rates-page > .rates-usdt-bar,
   .main-area--fill .rates-page > .bcv-next {
     flex: 0 0 auto;
   }
@@ -425,10 +424,6 @@
   .main-area--fill .rates-page .col-5 .card--calendar {
     padding: var(--gutter-lg);
     gap: var(--gutter-md);
-  }
-
-  .main-area--fill .rates-page .col-5 .card--calendar .cal-grid {
-    max-width: 288px;
   }
 
   .main-area--fill .rates-page .col-5 .cal-grid {
@@ -468,7 +463,6 @@
   }
 
   .main-area .rates-page .col-5 .card--calendar .cal-grid {
-    max-width: 236px;
     gap: 3px;
   }
 
@@ -515,10 +509,6 @@
 
 /* Dentro del modo de altura completa tambiÃ©n ajustamos la grÃ¡fica y el calendario al alto disponible */
 @media (min-width: 1024px) and (min-height: 768px) and (max-height: 820px) {
-  .main-area--fill .rates-page .col-5 .card--calendar .cal-grid {
-    max-width: 216px;
-  }
-
   .main-area--fill .rates-page .col-7 .card:first-child {
     padding: var(--gutter-lg);
     gap: var(--gutter-md);
